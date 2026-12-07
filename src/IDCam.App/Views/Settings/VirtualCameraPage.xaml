@@ -1,0 +1,43 @@
+<UserControl x:Class="IDCam.App.Views.Settings.VirtualCameraPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:IDCam.App.Localization">
+    <StackPanel>
+        <TextBlock Text="{loc:Loc Vcam_Title}" Style="{StaticResource PageHeading}"/>
+        <TextBlock Text="{loc:Loc Vcam_Subtitle}" Style="{StaticResource PageSubheading}"/>
+        <Border Style="{StaticResource Divider}"/>
+
+        <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{loc:Loc Vcam_Enable}" Style="{StaticResource Body}" FontSize="14"/>
+                <TextBlock Text="{loc:Loc Vcam_EnableNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,16,0"/>
+            </StackPanel>
+            <CheckBox Grid.Column="1" Style="{StaticResource SwitchToggle}" IsChecked="{Binding VirtualCameraEnabled, Mode=TwoWay}"
+                      VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Vcam_Enable}"/>
+        </Grid>
+
+        <TextBlock Text="Kualitas kamera virtual mengikuti Streaming Quality secara otomatis." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"/>
+
+        <Border Style="{StaticResource Divider}" Margin="0,22"/>
+
+        <TextBlock Text="{loc:Loc Vcam_Driver}" Style="{StaticResource SectionTitle}" FontSize="14"/>
+        <TextBlock Text="{Binding DriverStatusText}" Margin="0,4,0,0" TextWrapping="Wrap">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding DriverIsError}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0" IsEnabled="{Binding IsDriverIdle}">
+            <Button Content="{loc:Loc Vcam_Install}" Style="{StaticResource PrimaryButton}" Command="{Binding InstallDriverCommand}"/>
+            <Button Content="{loc:Loc Vcam_Uninstall}" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Command="{Binding UninstallDriverCommand}"/>
+        </StackPanel>
+        <TextBlock Text="{loc:Loc Vcam_DriverNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    </StackPanel>
+</UserControl>

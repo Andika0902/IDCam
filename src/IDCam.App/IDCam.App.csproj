@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>IDCam.App</RootNamespace>
+    <AssemblyName>IDCam</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Assets\IDCam.ico</ApplicationIcon>
+    <!-- Belum pernah dibuild di Windows; aktifkan kembali setelah build pertama bersih. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IDCam.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Icon.png" />
+    <Resource Include="Assets\IDCam.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IDCam.Core\IDCam.Core.csproj" />
+    <ProjectReference Include="..\IDCam.Adb\IDCam.Adb.csproj" />
+    <ProjectReference Include="..\IDCam.Infrastructure\IDCam.Infrastructure.csproj" />
+    <ProjectReference Include="..\IDCam.Streaming\IDCam.Streaming.csproj" />
+    <ProjectReference Include="..\IDCam.VirtualCamera\IDCam.VirtualCamera.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Server scrcpy terpin (SHA-256 diverifikasi saat runtime oleh ScrcpyServerFile) dan teks lisensinya. -->
+    <None Include="..\..\tools\scrcpy\**" Link="tools\scrcpy\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Filter DirectShow IDCam Virtual Camera, hasil scripts\build-vcam.ps1 (native\vcam\dist\x64 dan x86). Tanpa berkas ini aplikasi tetap berjalan,
+         dan kamera virtual melaporkan bahwa driver belum dibangun. -->
+    <None Include="..\..\native\vcam\dist\**\*.dll" Link="vcam\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Broker Windows Service dipaketkan terpisah; installer memasangnya ke Program Files\\IDCam\\broker. -->
+    <None Include="..\\..\\src\\IDCam.SharedMemoryBroker\\bin\\$(Configuration)\\net10.0-windows\\IDCam.SharedMemoryBroker.exe"
+          Link="broker\\IDCam.SharedMemoryBroker.exe" CopyToOutputDirectory="PreserveNewest"
+          Condition="Exists('..\\..\\src\\IDCam.SharedMemoryBroker\\bin\\$(Configuration)\\net10.0-windows\\IDCam.SharedMemoryBroker.exe')" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>IDCam.SharedMemoryBroker</AssemblyName>
+    <RootNamespace>IDCam.SharedMemoryBroker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Broker dan aplikasi menggunakan satu sumber konstanta protokol yang sama. -->
+    <Compile Include="..\IDCam.VirtualCamera\VirtualCameraProtocol.cs" Link="VirtualCameraProtocol.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+  </ItemGroup>
+</Project>

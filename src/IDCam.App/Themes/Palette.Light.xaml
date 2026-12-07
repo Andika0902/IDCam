@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Light Mode, Blueprint Navy: #F9F7F7 latar, #DBE2EF panel, #3F72AF aksen, #112D4E teks. Berkas ini diganti seluruhnya oleh AppearanceService saat tema berubah; kunci harus identik dengan palet lain (dijaga oleh PaletteParityTests). -->
+    <SolidColorBrush x:Key="BgBrush" Color="#F9F7F7"/>   <!-- Latar jendela -->
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#DBE2EF"/>   <!-- Panel dan kartu -->
+    <SolidColorBrush x:Key="RaisedBrush" Color="#EEF2F9"/>   <!-- Kontrol tidak terpilih, popup -->
+    <SolidColorBrush x:Key="LineBrush" Color="#C2CCE0"/>   <!-- Pemisah dekoratif -->
+    <SolidColorBrush x:Key="TextBrush" Color="#112D4E"/>   <!-- Teks utama -->
+    <SolidColorBrush x:Key="MutedBrush" Color="#46607F"/>   <!-- Teks sekunder -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#3F72AF"/>   <!-- Aksen, pilihan aktif -->
+    <SolidColorBrush x:Key="SignalBrush" Color="#0B6E62"/>   <!-- Status OK -->
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>   <!-- Teks di atas aksen -->
+    <SolidColorBrush x:Key="DangerBrush" Color="#B3261E"/>   <!-- Galat -->
+    <SolidColorBrush x:Key="WarnBrush" Color="#7A4F00"/>   <!-- Peringatan -->
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#26B3261E"/>   <!-- Latar tombol saat kamera menyala -->
+    <SolidColorBrush x:Key="ControlLineBrush" Color="#627A9C"/>   <!-- Batas kontrol interaktif -->
+    <SolidColorBrush x:Key="PreviewBgBrush" Color="#C9D3E6"/>   <!-- Latar area preview kamera -->
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#99112D4E"/>   <!-- Thumb scrollbar -->
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#D9112D4E"/>   <!-- Thumb scrollbar saat hover -->
+</ResourceDictionary>

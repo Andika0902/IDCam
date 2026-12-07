@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IDCam.SharedMemoryBroker/IDCam.SharedMemoryBroker.csproj" />
+    <Project Path="src/IDCam.Adb/IDCam.Adb.csproj" />
+    <Project Path="src/IDCam.App/IDCam.App.csproj" />
+    <Project Path="src/IDCam.Core/IDCam.Core.csproj" />
+    <Project Path="src/IDCam.Infrastructure/IDCam.Infrastructure.csproj" />
+    <Project Path="src/IDCam.Streaming/IDCam.Streaming.csproj" />
+    <Project Path="src/IDCam.VirtualCamera/IDCam.VirtualCamera.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IDCam.Adb.Tests/IDCam.Adb.Tests.csproj" />
+    <Project Path="tests/IDCam.App.Tests/IDCam.App.Tests.csproj" />
+    <Project Path="tests/IDCam.Core.Tests/IDCam.Core.Tests.csproj" />
+    <Project Path="tests/IDCam.Infrastructure.Tests/IDCam.Infrastructure.Tests.csproj" />
+    <Project Path="tests/IDCam.Streaming.Tests/IDCam.Streaming.Tests.csproj" />
+    <Project Path="tests/IDCam.VirtualCamera.Tests/IDCam.VirtualCamera.Tests.csproj" />
+  </Folder>
+</Solution>

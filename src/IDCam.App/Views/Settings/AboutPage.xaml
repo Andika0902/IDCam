@@ -1,0 +1,64 @@
+<UserControl x:Class="IDCam.App.Views.Settings.AboutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:IDCam.App.Localization">
+    <StackPanel>
+        <TextBlock Text="{loc:Loc About_Title}" Style="{StaticResource PageHeading}"/>
+        <TextBlock Text="{loc:Loc About_Subtitle}" Style="{StaticResource PageSubheading}"/>
+        <Border Style="{StaticResource Divider}"/>
+
+        <StackPanel Orientation="Horizontal">
+            <Image Source="pack://application:,,,/Assets/Icon.png" Width="64" Height="64" RenderOptions.BitmapScalingMode="HighQuality"
+                   AutomationProperties.Name="{loc:Loc Cam_Logo}"/>
+            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="IDCam" Style="{StaticResource PageHeading}" FontSize="28"/>
+                <TextBlock Text="{Binding VersionText}" Style="{StaticResource Muted}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Text="{loc:Loc About_System}" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
+        <ItemsControl ItemsSource="{Binding Components}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource Body}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Text}" Margin="16,0,0,0" TextAlignment="Right">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOk}" Value="True"><Setter Property="Foreground" Value="{DynamicResource SignalBrush}"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="{loc:Loc About_Third}" Style="{StaticResource SectionTitle}" Margin="0,18,0,10"/>
+        <ItemsControl ItemsSource="{Binding Credits}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource Body}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding License}" Style="{StaticResource Muted}" Margin="16,0,0,0"/>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="{loc:Loc About_Data}" Style="{StaticResource SectionTitle}" Margin="0,18,0,6"/>
+        <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Body}" FontSize="13"/>
+        <TextBlock Text="{loc:Loc About_DataNote}" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+    </StackPanel>
+</UserControl>

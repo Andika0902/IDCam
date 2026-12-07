@@ -1,0 +1,378 @@
+<UserControl x:Class="IDCam.App.Views.CameraView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:IDCam.App.Localization"
+             xmlns:views="clr-namespace:IDCam.App.Views">
+    <Grid Margin="14">
+        <!-- Preview (*) mengambil sisa ruang; panel bawah mulai di 216 px (skala UI 100%). Pembatas di baris sendiri, jadi tidak menutupi kontrol.
+             MinHeight pada baris (bukan pada isi) yang membatasi tarikan pembatas, sehingga preview dan panel tidak pernah hilang. -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="180"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="216" MinHeight="160"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Area preview: elemen utama. Rotasi/cermin lewat LayoutTransform; hamparan dan grid hanya tampil bila diaktifkan di Pengaturan, Tampilan. -->
+        <Border Background="{DynamicResource PreviewBgBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" ClipToBounds="True" Padding="16">
+            <Grid>
+                <!-- Status: tampil selama belum ada gambar -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420"
+                            Visibility="{Binding IsStatusVisible, Converter={StaticResource BoolToVisibility}}">
+                    <Image Source="pack://application:,,,/Assets/Icon.png" Width="72" Height="72" HorizontalAlignment="Center" Opacity="0.9"
+                           RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{loc:Loc Cam_Logo}"/>
+                    <TextBlock Text="{Binding PreviewStatusText}" Style="{StaticResource SectionTitle}" HorizontalAlignment="Center" Margin="0,16,0,6"/>
+                    <TextBlock Text="{Binding PreviewStatusHint}" Style="{StaticResource Muted}" TextAlignment="Center" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Area gambar. Rasio 16:9 / 4:3 membatasi bingkai (gambar tetap Uniform, tanpa peregangan); Asli (Ratio 0) mengikuti rasio frame sehingga
+                     pembungkus menempel pada gambar. Hamparan dan grid menempel pada bingkai ini. Resolusi stream tidak dipengaruhi. -->
+                <views:AspectRatioBox Ratio="{Binding PreviewAspectRatio}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Visibility="{Binding IsPreviewVisible, Converter={StaticResource BoolToVisibility}}">
+                    <Grid Background="Black" ClipToBounds="True">
+                        <Image Source="{Binding PreviewSource}" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear"
+                               AutomationProperties.Name="{loc:Loc Cam_PreviewAria}">
+                            <Image.LayoutTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="{Binding MirrorScale}" ScaleY="1"/>
+                                    <RotateTransform Angle="{Binding Rotation}"/>
+                                </TransformGroup>
+                            </Image.LayoutTransform>
+                        </Image>
+
+                        <!-- Grid 3x3: tidak menerima input (IsHitTestVisible=False) sehingga kontrol kamera tetap bisa dipakai. Bayangan tipis menjaga garis terlihat di gambar terang. -->
+                        <UniformGrid Rows="3" Columns="3" IsHitTestVisible="False" Visibility="{Binding IsGridVisible, Converter={StaticResource BoolToVisibility}}">
+                            <UniformGrid.Effect>
+                                <DropShadowEffect ShadowDepth="0" BlurRadius="2" Color="Black" Opacity="0.85"/>
+                            </UniformGrid.Effect>
+                            <Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/>
+                            <Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/>
+                            <Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/>
+                        </UniformGrid>
+
+                        <!-- Informasi FPS dan resolusi (kiri atas). Latar gelap transparan menjaga keterbacaan pada gambar terang. -->
+                        <Border Style="{StaticResource OverlayPill}" Visibility="{Binding IsStreamInfoVisible, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="{Binding OverlayBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding StreamInfoText}" Style="{StaticResource Body}" Foreground="{Binding OverlayBrush}" FontSize="13" TextWrapping="NoWrap" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Indikator koneksi perangkat (kanan atas): titik berwarna status, teks berwarna hamparan. -->
+                        <Border Style="{StaticResource OverlayPill}" HorizontalAlignment="Right"
+                                Visibility="{Binding IsConnectionIndicatorVisible, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource ControlLineBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Ok"><Setter Property="Fill" Value="{DynamicResource SignalBrush}"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Warn"><Setter Property="Fill" Value="{DynamicResource WarnBrush}"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding StatusKind}" Value="Error"><Setter Property="Fill" Value="{DynamicResource DangerBrush}"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding DeviceSubtitle}" Style="{StaticResource Body}" Foreground="{Binding OverlayBrush}" FontSize="13" TextWrapping="NoWrap" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </views:AspectRatioBox>
+            </Grid>
+        </Border>
+
+        <!-- Pembatas: tarik ke atas/bawah untuk mengatur tinggi preview dan panel bawah. Menggantikan jarak 12 px di antara keduanya. -->
+        <GridSplitter Grid.Row="1" Height="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                      ShowsPreview="False" Style="{StaticResource PaneSplitter}" AutomationProperties.Name="{loc:Loc Cam_ResizeAria}"/>
+
+        <!-- Panel kontrol -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.3*" MinWidth="200"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="1.3*" MinWidth="200"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="1.05*" MinWidth="160"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="1.45*" MinWidth="210"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="0.9*" MinWidth="130"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Perangkat: satu perangkat aktif tanpa pemilih (dipilih otomatis oleh DeviceMonitor). -->
+            <Border Style="{StaticResource Panel}" Padding="14,12">
+                <StackPanel>
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource RaisedBrush}" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE8EA;" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc Cam_DeviceCaption}" Style="{StaticResource PanelCaption}"/>
+                            <TextBlock Text="{Binding DeviceTitle}" Style="{StaticResource SectionTitle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,1,6,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource ControlLineBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding StatusKind}" Value="Ok"><Setter Property="Fill" Value="{DynamicResource SignalBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding StatusKind}" Value="Warn"><Setter Property="Fill" Value="{DynamicResource WarnBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding StatusKind}" Value="Error"><Setter Property="Fill" Value="{DynamicResource DangerBrush}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding DeviceSubtitle}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="{Binding Device.ButtonText}" Style="{StaticResource GhostButton}" Padding="8,3" FontSize="11" Margin="8,0,0,0"
+                                Command="{Binding Device.Command}" IsEnabled="{Binding Device.IsEnabled}"/>
+                    </Grid>
+
+                    <Button Content="{Binding ToggleText}" Style="{StaticResource CameraToggleButton}" Margin="0,10,0,0"
+                            Command="{Binding ToggleCommand}" IsEnabled="{Binding IsToggleEnabled}"/>
+                    <!-- Status kamera virtual (OBS, Discord, peramban): kosong bila tidak dipakai. -->
+                    <TextBlock Text="{Binding VirtualCameraText}" FontSize="11" Margin="0,6,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding VirtualCameraText}"
+                               Visibility="{Binding IsVirtualCameraTextVisible, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVirtualCameraFailed}" Value="True"><Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Notice}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" MinHeight="14" MaxHeight="30"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource WarnBrush}" ToolTip="{Binding Notice}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Kamera: pilihan depan/belakang (berganti seketika saat kamera menyala), senter, dan zoom.
+                 Senter dan zoom hanya menampilkan keadaan yang dikonfirmasi ponsel (lihat CameraControlsViewModel). -->
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="14,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <!-- Judul di luar ScrollViewer: tetap terlihat saat isi digulir. -->
+                    <TextBlock Text="{loc:Loc Cam_Camera}" Style="{StaticResource SectionTitle}" FontSize="15" Margin="0,0,0,10"/>
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource AutoHideScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ListBox Style="{StaticResource SegmentedList}" ItemsSource="{Binding CameraChoices}"
+                                     SelectedValue="{Binding Camera, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Cam_ChooseAria}"/>
+
+                            <!-- Senter -->
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_Torch}" Style="{StaticResource Body}" FontSize="13" VerticalAlignment="Center"/>
+                                <CheckBox Grid.Column="1" Style="{StaticResource SwitchToggle}"
+                                          IsChecked="{Binding Controls.TorchOn, Mode=TwoWay}" IsEnabled="{Binding Controls.IsTorchAvailable}"
+                                          AutomationProperties.Name="{loc:Loc Cam_TorchAria}"/>
+                            </Grid>
+                            <TextBlock Text="{Binding Controls.TorchStatusText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0" MinHeight="14"
+                                       TextWrapping="Wrap" ToolTip="{Binding Controls.TorchStatusText}"/>
+
+                            <!-- Zoom: angka adalah rasio aktual; label di bawahnya membedakan zoom bawaan kamera dari zoom digital di preview. -->
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_Zoom}" Style="{StaticResource Body}" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Controls.ZoomText}" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap"
+                                           MinWidth="40" TextAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Slider Style="{StaticResource DarkSlider}" Margin="0,4,0,0"
+                                    Minimum="{Binding Controls.ZoomMinimum, Mode=OneWay}" Maximum="{Binding Controls.ZoomMaximum, Mode=OneWay}"
+                                    Value="{Binding Controls.ZoomValue, Mode=TwoWay}" SmallChange="0.05" LargeChange="0.25"
+                                    IsEnabled="{Binding Controls.IsZoomEnabled}" AutomationProperties.Name="{loc:Loc Cam_ZoomAria}"/>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Controls.ZoomKindText}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           ToolTip="{Binding Controls.ZoomKindText}"/>
+                                <Button Grid.Column="1" Content="{loc:Loc Cam_ZoomReset}" Style="{StaticResource GhostButton}" Padding="8,3" FontSize="11" Margin="8,0,0,0"
+                                        Command="{Binding Controls.ResetZoomCommand}" AutomationProperties.Name="{loc:Loc Cam_ZoomResetAria}"/>
+                            </Grid>
+                            <TextBlock Text="{Binding Controls.ZoomStatusText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource WarnBrush}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- Gambar: rotasi dan cermin (tidak berpindah ke Filter). -->
+            <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Cam_Image}" Style="{StaticResource SectionTitle}" FontSize="15" Margin="0,0,0,8"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{loc:Loc Cam_Rotation}" Style="{StaticResource Body}" FontSize="13" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" Style="{StaticResource DarkComboBox}" MinWidth="96" FontSize="13" Padding="10,5,30,5"
+                                  ItemsSource="{Binding RotationChoices}" SelectedValue="{Binding Rotation, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Cam_RotationAria}"/>
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{loc:Loc Cam_Mirror}" Style="{StaticResource Body}" FontSize="13" VerticalAlignment="Center"/>
+                        <CheckBox Grid.Column="1" Style="{StaticResource SwitchToggle}" IsChecked="{Binding Mirror, Mode=TwoWay}"
+                                  AutomationProperties.Name="{loc:Loc Cam_Mirror}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Filter: diterapkan pada preview lewat FramePipeline hanya bila saklar utama ON (default OFF; tanpa biaya bila OFF atau semua netral). Semua slider bisa dipakai bersamaan.
+                 Rentang di sini harus sama dengan FilterSettings (diperiksa oleh tes). Rotasi dan cermin tetap di panel Gambar. -->
+            <Border Grid.Column="6" Style="{StaticResource Panel}" Padding="14,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <!-- Judul dan saklar utama di luar ScrollViewer: tetap terlihat saat slider digulir. Saklar hanya mengatur pipeline (Filters.IsEnabled);
+                         slider terkunci (disabled) saat OFF, nilainya tetap tampil dan tersimpan. -->
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{loc:Loc Cam_Filter}" Style="{StaticResource SectionTitle}" FontSize="15" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Filters.StatusText}" FontSize="12" TextWrapping="NoWrap" MinWidth="28" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Filters.IsEnabled}" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <CheckBox Style="{StaticResource SwitchToggle}" IsChecked="{Binding Filters.IsEnabled, Mode=TwoWay}"
+                                      AutomationProperties.Name="{loc:Loc Cam_FilterToggleAria}"/>
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource AutoHideScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Grid.IsSharedSizeScope="True">
+                            <Grid Margin="0,0,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterValue"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_FilterBrightness}" Style="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Slider Grid.Column="1" Style="{StaticResource DarkSlider}" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Filters.Brightness, Mode=TwoWay}" IsEnabled="{Binding Filters.AreControlsEnabled}" AutomationProperties.Name="{loc:Loc Cam_FilterBrightness}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Filters.BrightnessText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextAlignment="Right"
+                                           MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterValue"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_FilterContrast}" Style="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Slider Grid.Column="1" Style="{StaticResource DarkSlider}" Minimum="0" Maximum="200" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Filters.Contrast, Mode=TwoWay}" IsEnabled="{Binding Filters.AreControlsEnabled}" AutomationProperties.Name="{loc:Loc Cam_FilterContrast}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Filters.ContrastText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextAlignment="Right"
+                                           MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterValue"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_FilterSaturation}" Style="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Slider Grid.Column="1" Style="{StaticResource DarkSlider}" Minimum="0" Maximum="200" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Filters.Saturation, Mode=TwoWay}" IsEnabled="{Binding Filters.AreControlsEnabled}" AutomationProperties.Name="{loc:Loc Cam_FilterSaturation}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Filters.SaturationText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextAlignment="Right"
+                                           MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterValue"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_FilterTemperature}" Style="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Slider Grid.Column="1" Style="{StaticResource DarkSlider}" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Filters.Temperature, Mode=TwoWay}" IsEnabled="{Binding Filters.AreControlsEnabled}" AutomationProperties.Name="{loc:Loc Cam_FilterTemperature}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Filters.TemperatureText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextAlignment="Right"
+                                           MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterValue"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_FilterSharpness}" Style="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Slider Grid.Column="1" Style="{StaticResource DarkSlider}" Minimum="0" Maximum="100" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Filters.Sharpness, Mode=TwoWay}" IsEnabled="{Binding Filters.AreControlsEnabled}" AutomationProperties.Name="{loc:Loc Cam_FilterSharpness}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Filters.SharpnessText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextAlignment="Right"
+                                           MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="FilterValue"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc Cam_FilterGamma}" Style="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Slider Grid.Column="1" Style="{StaticResource DarkSlider}" Minimum="0.5" Maximum="2" SmallChange="0.05" LargeChange="0.05" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding Filters.Gamma, Mode=TwoWay}" IsEnabled="{Binding Filters.AreControlsEnabled}" AutomationProperties.Name="{loc:Loc Cam_FilterGamma}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Filters.GammaText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextAlignment="Right"
+                                           MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Button Content="{loc:Loc Cam_FilterReset}" Style="{StaticResource GhostButton}" Padding="10,5" FontSize="12" Margin="0,10,0,0"
+                                    HorizontalAlignment="Right" Command="{Binding Filters.ResetCommand}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- Pengaturan: membuka jendela pop-out (kualitas, tampilan, koneksi, tentang) -->
+            <Border Grid.Column="8" Style="{StaticResource Panel}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Cam_Settings}" Style="{StaticResource SectionTitle}" FontSize="15" Margin="0,0,0,10"/>
+                    <Button Style="{StaticResource GhostButton}" Padding="10,9" AutomationProperties.Name="{loc:Loc Cam_OpenSettingsAria}"
+                            Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Loc Cam_Settings}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="3" Text="{loc:Loc Cam_Footer}"
+                   Style="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+    </Grid>
+</UserControl>

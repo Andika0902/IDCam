@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- XAML aplikasi di bawah hanya data untuk pengujian tema/teks, bukan Page untuk dikompilasi ulang di assembly test. -->
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IDCam.App\IDCam.App.csproj" />
+    <ProjectReference Include="..\..\src\IDCam.Core\IDCam.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Berkas XAML App disalin ke output sebagai data agar tes bisa memeriksa kunci tema dan teks tanpa menjalankan WPF. -->
+    <Content Include="..\..\src\IDCam.App\**\*.xaml" Exclude="..\..\src\IDCam.App\obj\**;..\..\src\IDCam.App\bin\**"
+             Link="app-xaml\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

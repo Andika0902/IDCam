@@ -1,0 +1,25 @@
+<UserControl x:Class="IDCam.App.Views.Settings.QualityPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:IDCam.App.Localization">
+    <StackPanel>
+        <TextBlock Text="{loc:Loc Quality_Title}" Style="{StaticResource PageHeading}"/>
+        <TextBlock Text="{loc:Loc Quality_Subtitle}" Style="{StaticResource PageSubheading}"/>
+        <Border Style="{StaticResource Divider}"/>
+
+        <TextBlock Text="{loc:Loc Quality_Resolution}" Style="{StaticResource FieldLabel}"/>
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding ResolutionChoices}" SelectedValue="{Binding Resolution, Mode=TwoWay}"
+                  AutomationProperties.Name="{loc:Loc Quality_Resolution}"/>
+
+        <TextBlock Text="{loc:Loc Quality_FrameRate}" Style="{StaticResource FieldLabel}" Margin="0,18,0,6"/>
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding FrameRateChoices}" SelectedValue="{Binding FrameRate, Mode=TwoWay}"
+                  AutomationProperties.Name="{loc:Loc Quality_FrameRate}"/>
+
+        <Border Style="{StaticResource Divider}" Margin="0,22"/>
+
+        <TextBlock Text="{loc:Loc Quality_Saved}" Style="{StaticResource SectionTitle}" FontSize="14"/>
+        <TextBlock Text="{Binding SavedQuality}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+        <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
+                   Text="{loc:Loc Quality_SavedNote}"/>
+    </StackPanel>
+</UserControl>

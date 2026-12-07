@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tanpa dependency NuGet. Tidak boleh mereferensikan project lain. -->
+</Project>
