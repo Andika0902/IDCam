@@ -43,7 +43,7 @@ SetupIconFile={#SourceRoot}\src\IDCam.App\Assets\IDCam.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
 UninstallDisplayName={#MyAppName}
 CloseApplications=yes
-CloseApplicationsFilter={#MyAppExe}
+CloseApplicationsFilter={#MyAppExe},adb.exe
 RestartApplications=no
 ChangesEnvironment=no
 ; Nama folder registry installer: HKLM\Software\IDCam\InstallDir (lihat [Registry]); dibaca aplikasi untuk mengenali instalasi terkelola.
@@ -61,6 +61,7 @@ indonesian.ErrNoPowerShell=Windows PowerShell tidak ditemukan. Komponen sistem I
 indonesian.ErrComponents=Pemasangan komponen sistem IDCam gagal. Perubahan dibatalkan.%n%nRincian: %1%n%nLog: %2
 indonesian.WarnMediaFoundation=IDCam terpasang, tetapi kamera virtual Media Foundation gagal didaftarkan. DirectShow dan broker tetap aktif (cukup untuk OBS, TikTok Live Studio, dll.).%n%nLihat log: %1
 indonesian.ServiceStopFailed=Layanan IDCam Shared Memory Broker tidak dapat dihentikan. Tutup aplikasi yang memakai kamera IDCam lalu coba lagi.
+indonesian.AdbStopFailed=ADB milik IDCam tidak dapat dihentikan. Tutup IDCam dan coba lagi.
 indonesian.UninstallRunning=IDCam sedang berjalan. Klik Ya untuk menutupnya sekarang dan melanjutkan, atau Tidak untuk membatalkan.
 indonesian.UninstallComponentsFailed=Komponen sistem IDCam belum berhasil dilepas sepenuhnya. Untuk melindungi Windows, proses uninstall dibatalkan dan file program dipertahankan.%n%nPerbaiki masalah lalu jalankan uninstall kembali. Rincian log: %1
 indonesian.UninstallKeepData=Hapus juga pengaturan, log, dan data pribadi IDCam milik akun ini?%n%n(%1)%n%nPilih Tidak untuk mempertahankannya (disarankan bila Anda berencana memasang ulang).
@@ -72,6 +73,7 @@ english.ErrNoPowerShell=Windows PowerShell was not found. IDCam system component
 english.ErrComponents=Installing the IDCam system components failed. Changes were rolled back.%n%nDetails: %1%n%nLog: %2
 english.WarnMediaFoundation=IDCam was installed, but the Media Foundation virtual camera could not be registered. DirectShow and the broker remain active (enough for OBS, TikTok Live Studio, etc.).%n%nSee log: %1
 english.ServiceStopFailed=The IDCam Shared Memory Broker service could not be stopped. Close applications that use the IDCam camera and try again.
+english.AdbStopFailed=IDCam's ADB could not be stopped. Close IDCam and try again.
 english.UninstallRunning=IDCam is running. Click Yes to close it now and continue, or No to cancel.
 english.UninstallComponentsFailed=Some IDCam system components could not be fully removed. To protect Windows, uninstall is cancelled and program files are retained.%n%nFix the issue and run uninstall again. Log details: %1
 english.UninstallKeepData=Also delete IDCam settings, logs and personal data for this account?%n%n(%1)%n%nChoose No to keep them (recommended if you plan to reinstall).
@@ -83,6 +85,7 @@ Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Add
 Name: "{app}\logs"
 
 [Files]
+Source: "{#SourceRoot}\installer\Stop-IDCamAdb.ps1"; Flags: dontcopy
 ; vcam: DLL dapat sedang dimuat aplikasi lain/Frame Server -> restartreplace.
 Source: "{#StagingDir}\vcam\*"; DestDir: "{app}\vcam"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace uninsrestartdelete
 Source: "{#StagingDir}\*"; DestDir: "{app}"; Excludes: "vcam\*,logs\*"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -190,8 +193,18 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var Code: Integer;
 begin
   Result := '';
+  { Hentikan hanya adb.exe dari folder instalasi ini sebelum berkas diganti. }
+  ExtractTemporaryFile('Stop-IDCamAdb.ps1');
+  Code := -1;
+  if (not RunPowerShellScript(ExpandConstant('{tmp}\Stop-IDCamAdb.ps1'),
+    '-InstallDirectory "' + WizardDirValue + '"', Code)) or (Code <> 0) then
+  begin
+    Result := CustomMessage('AdbStopFailed');
+    Exit;
+  end;
   { Upgrade: lepas file broker yang terkunci. IDCam.exe ditutup oleh CloseApplications. }
   if not StopBrokerService then
     Result := CustomMessage('ServiceStopFailed');
