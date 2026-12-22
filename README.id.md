@@ -7,6 +7,8 @@
     <img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" alt=".NET 10">
     <a href="https://github.com/Andika0902/IDCam/releases"><img src="https://img.shields.io/github/v/release/Andika0902/IDCam?label=Release" alt="Rilis terbaru"></a>
     <a href="https://github.com/Andika0902/IDCam/releases"><img src="https://img.shields.io/github/downloads/Andika0902/IDCam/total?label=Unduhan" alt="Unduhan rilis"></a>
+    <a href="https://trakteer.id/Macaron09"><img src="https://img.shields.io/badge/Donasi-Trakteer-EA4AAA" alt="Donasi melalui Trakteer"></a>
+    <a href="https://sociabuzz.com/macaron"><img src="https://img.shields.io/badge/Donasi-SociaBuzz-009688" alt="Donasi melalui SociaBuzz"></a>
   </p>
   <p><a href="https://github.com/Andika0902/IDCam/releases/latest"><img src="https://img.shields.io/badge/Unduh-IDCam%20untuk%20Windows-00A6AD?style=for-the-badge&logo=windows&logoColor=white" alt="Unduh IDCam untuk Windows"></a></p>
   <p><a href="README.md">English</a> · Bahasa Indonesia</p>
