@@ -33,6 +33,7 @@ public sealed record AppSettings
     public ThemeMode ThemeMode { get; init; } = ThemeMode.Dark;
 
     public PreviewAspect PreviewAspect { get; init; } = PreviewAspect.Ratio16x9;
+    public bool AllowAspectCropFallback { get; init; }
 
     /// <summary>Skala UI 0-100; dipetakan ke faktor lewat <see cref="UiScale.ToFactor"/>. 50 = 1,00x.</summary>
     public int UiScalePercent { get; init; } = UiScale.DefaultPercent;

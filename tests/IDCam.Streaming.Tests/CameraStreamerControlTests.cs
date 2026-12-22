@@ -128,7 +128,8 @@ public class CameraStreamerControlTests
         Assert.Equal(1, adb.PushCount);
         Assert.Equal(statesBefore, streamer.Status);  // status streaming dan ukuran keluaran tidak berubah
         Assert.Equal(StreamState.Streaming, streamer.Status.State);
-        Assert.Contains("camera_size=1920x1080", adb.LastServerArguments!);
+        Assert.Contains("camera_ar=16:9", adb.LastServerArguments!);
+        Assert.Contains("max_size=1920", adb.LastServerArguments!);
         Assert.Contains("camera_fps=30", adb.LastServerArguments!);
     }
 

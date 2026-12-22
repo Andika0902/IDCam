@@ -44,6 +44,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private bool _showConnectionIndicator;
     private ThemeMode _themeMode;
     private PreviewAspect _previewAspect;
+    private bool _allowAspectCropFallback;
     private AppLanguage _language;
     private int _uiScalePercent;
     private string _overlayColor = AppSettings.DefaultOverlayColor;
@@ -112,8 +113,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         };
         AspectChoices = new ObservableCollection<Choice<PreviewAspect>>
         {
-            Choice<PreviewAspect>.Localized("Aspect_16x9", PreviewAspect.Ratio16x9),
+            Choice<PreviewAspect>.Localized("Aspect_1x1", PreviewAspect.Ratio1x1),
             Choice<PreviewAspect>.Localized("Aspect_4x3", PreviewAspect.Ratio4x3),
+            Choice<PreviewAspect>.Localized("Aspect_16x9", PreviewAspect.Ratio16x9),
             Choice<PreviewAspect>.Localized("Aspect_Native", PreviewAspect.Native)
         };
         // Hanya bahasa yang resource terjemahannya lengkap (StringsId dan StringsEn). Nama bahasa memakai nama aslinya sendiri.
@@ -239,6 +241,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public bool ShowCompositionGrid { get => _showCompositionGrid; set => SetProperty(ref _showCompositionGrid, value); }
     public bool ShowConnectionIndicator { get => _showConnectionIndicator; set => SetProperty(ref _showConnectionIndicator, value); }
     public PreviewAspect PreviewAspect { get => _previewAspect; set => SetProperty(ref _previewAspect, value); }
+    public bool AllowAspectCropFallback { get => _allowAspectCropFallback; set => SetProperty(ref _allowAspectCropFallback, value); }
     public AppLanguage Language { get => _language; set => SetProperty(ref _language, value); }
 
     public ObservableCollection<Choice<ThemeMode>> ThemeChoices { get; }
@@ -511,6 +514,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             OverlayColor = OverlayColor,
             ThemeMode = ThemeMode,
             PreviewAspect = PreviewAspect,
+            AllowAspectCropFallback = AllowAspectCropFallback,
             UiScalePercent = UiScalePercent,
             Language = Language,
             VirtualCameraEnabled = VirtualCameraEnabled
@@ -535,6 +539,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         ShowCompositionGrid = s.ShowCompositionGrid;
         ShowConnectionIndicator = s.ShowConnectionIndicator;
         PreviewAspect = s.PreviewAspect;
+        AllowAspectCropFallback = s.AllowAspectCropFallback;
         Language = s.Language;
         VirtualCameraEnabled = s.VirtualCameraEnabled;
         UiScalePercent = s.UiScalePercent;

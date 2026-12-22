@@ -3,7 +3,7 @@
 ; Semua path runtime mengikuti {app} (pilihan pengguna; drive apa pun). Tidak ada perubahan PATH global.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "0.2.0"
 #endif
 #ifndef StagingDir
   #define StagingDir "..\artifacts\installer\staging"

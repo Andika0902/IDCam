@@ -89,9 +89,21 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="320"/>
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
             <TextBlock Text="{loc:Loc Display_Aspect}" Style="{StaticResource RowLabel}"/>
             <ListBox Grid.Column="1" Style="{StaticResource SegmentedList}" ItemsSource="{Binding AspectChoices}"
                      SelectedValue="{Binding PreviewAspect, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Display_Aspect}"/>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{loc:Loc Display_AspectHelp}" TextWrapping="Wrap"
+                       Style="{StaticResource Muted}" Margin="0,8,0,0"/>
+            <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
+                <CheckBox Style="{StaticResource SwitchToggle}" IsChecked="{Binding AllowAspectCropFallback, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Loc Display_AllowAspectCrop}"/>
+                <TextBlock Text="{loc:Loc Display_AllowAspectCrop}" Style="{StaticResource RowLabel}" Margin="8,0,0,0"/>
+            </StackPanel>
         </Grid>
 
         <!-- C. Tampilkan Hamparan -->

@@ -19,6 +19,8 @@
 #include <cstdio>
 
 #include <atomic>
+#include <algorithm>
+#include <cstdint>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -82,7 +84,8 @@ HRESULT MakeMediaType(const Mode& mode, IMFMediaType** out)
     if (SUCCEEDED(hr)) hr = t->SetUINT32(MF_MT_FIXED_SIZE_SAMPLES, TRUE);
     if (SUCCEEDED(hr)) hr = t->SetUINT32(MF_MT_SAMPLE_SIZE, bytes);
     if (SUCCEEDED(hr)) hr = t->SetUINT32(MF_MT_DEFAULT_STRIDE, static_cast<UINT32>(Stride(mode.pixel, mode.width)));   // positif = atas ke bawah
-    if (SUCCEEDED(hr)) hr = t->SetUINT32(MF_MT_AVG_BITRATE, static_cast<UINT32>(static_cast<uint64_t>(bytes) * 8 * static_cast<uint64_t>(mode.fps)));
+    if (SUCCEEDED(hr)) hr = t->SetUINT32(MF_MT_AVG_BITRATE, static_cast<UINT32>(
+        std::min<uint64_t>(UINT32_MAX, static_cast<uint64_t>(bytes) * 8 * static_cast<uint64_t>(mode.fps))));
     if (SUCCEEDED(hr)) hr = t->SetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, yuv ? MFNominalRange_16_235 : MFNominalRange_0_255);
     if (SUCCEEDED(hr) && yuv)
     {

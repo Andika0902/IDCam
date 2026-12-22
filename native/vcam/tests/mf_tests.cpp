@@ -105,7 +105,15 @@ static void SlateBuilderFn(int w, int h, std::vector<uint8_t>& out)
 // ---- Tabel mode ----
 static void TestModeTable()
 {
-    CHECK(kModeCount == 18);
+    CHECK(kModeCount == 72);
+    CHECK(FindMode(Pixel::Nv12, 2400, 1080, 60, 1) >= 0);
+    CHECK(FindMode(Pixel::Rgb32, 2340, 1080, 60, 1) >= 0);
+    CHECK(FindMode(Pixel::Nv12, 1080, 1080, 60, 1) >= 0);
+    CHECK(FindMode(Pixel::Rgb32, 720, 720, 30, 1) >= 0);
+    CHECK(FindMode(Pixel::Nv12, 1440, 1080, 60, 1) >= 0);
+    CHECK(FindMode(Pixel::Nv12, 960, 720, 30, 1) >= 0);
+    CHECK(FindMode(Pixel::Yuy2, 1440, 1080, 30, 1) >= 0);
+    CHECK(FindMode(Pixel::Rgb32, 960, 720, 60, 1) >= 0);
     CHECK(kModes[kDefaultMode].pixel == Pixel::Nv12 && kModes[kDefaultMode].width == 1920 && kModes[kDefaultMode].height == 1080 && kModes[kDefaultMode].fps == 60);   // default: 1080p60
     CHECK(kDefaultMode == FindMode(Pixel::Nv12, 1920, 1080, 60, 1));
 

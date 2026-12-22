@@ -16,6 +16,50 @@ public class CameraStreamerTests
     private static CameraStreamer Create(FakeStreamAdb adb, FakeDecoderFactory? decoders = null)
         => new(adb, new FakeServerFile(), decoders ?? new FakeDecoderFactory(), NullLogger<CameraStreamer>.Instance);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Rasio_tidak_tersedia_hanya_memakai_crop_jika_diizinkan(bool allowCrop)
+    {
+        await using var device = new FakeDevice { Payload = Video };
+        var adb = new FakeStreamAdb(device)
+        {
+            ServerExitsWhen = args => args.Contains("camera_ar=1:1"),
+            ServerOutputOnExit = new[] { "Could not select camera size" }
+        };
+        await using var streamer = Create(adb);
+        var request = Request() with { Aspect = PreviewAspect.Ratio1x1, AllowAspectCropFallback = allowCrop };
+        if (allowCrop)
+        {
+            await streamer.StartAsync(request);
+            Assert.True(streamer.Status.AspectFallback);
+            Assert.Contains("camera_ar=sensor", adb.LastServerArguments!);
+            Assert.Equal(2, adb.PushCount);
+        }
+        else
+        {
+            var error = await Assert.ThrowsAsync<StreamingException>(() => streamer.StartAsync(request));
+            Assert.Equal(StreamFailure.Unsupported, error.Kind);
+            Assert.Equal(1, adb.PushCount);
+        }
+    }
+
+    [Fact]
+    public async Task Full_mengikuti_layar_dan_mencoba_sumber_sensor_jika_tidak_tersedia()
+    {
+        await using var device = new FakeDevice { Payload = Video };
+        var adb = new FakeStreamAdb(device)
+        {
+            ServerExitsWhen = args => args.Contains("camera_ar=20:9"),
+            ServerOutputOnExit = new[] { "Could not select camera size" }
+        };
+        await using var streamer = Create(adb);
+        await streamer.StartAsync(Request() with { Aspect = PreviewAspect.Native });
+        Assert.Equal(new IDCam.Streaming.H264.VideoDimensions(2400, 1080), streamer.Status.DisplaySize);
+        Assert.True(streamer.Status.AspectFallback);
+        Assert.Contains("camera_ar=sensor", adb.LastServerArguments!);
+    }
+
     [Fact]
     public async Task Jalur_normal_streaming_aktif_setelah_gambar_pertama_lalu_berhenti_bersih()
     {
@@ -34,7 +78,8 @@ public class CameraStreamerTests
         Assert.True(frames >= 1);
         Assert.Equal(1280, streamer.Status.Source!.Value.Width);
         Assert.Equal(720, streamer.Status.Source!.Value.Height);
-        Assert.Contains("camera_size=1920x1080", adb.LastServerArguments!);
+        Assert.Contains("camera_ar=16:9", adb.LastServerArguments!);
+        Assert.Contains("max_size=1920", adb.LastServerArguments!);
 
         await streamer.StopAsync();
 
@@ -121,7 +166,7 @@ public class CameraStreamerTests
         Assert.True(first.Killed);
         Assert.False(adb.Server!.Killed);
         Assert.Equal(StreamState.Streaming, streamer.Status.State);
-        Assert.Contains("camera_size=1280x720", adb.LastServerArguments!);
+        Assert.Contains("max_size=1280", adb.LastServerArguments!);
     }
 
     [Fact]
@@ -454,7 +499,7 @@ public class CameraStreamerTests
         await streamer.StartAsync(Req(CameraFacing.Back, StreamResolution.P720, 60));
         await streamer.SwitchCameraAsync(CameraFacing.Front);
 
-        Assert.Contains("camera_size=1280x720", adb.ServerArguments[1]);
+        Assert.Contains("max_size=1280", adb.ServerArguments[1]);
         Assert.Contains("camera_fps=60", adb.ServerArguments[1]);
         Assert.Contains("camera_facing=front", adb.ServerArguments[1]);
     }

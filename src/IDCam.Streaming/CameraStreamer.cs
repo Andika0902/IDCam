@@ -22,6 +22,9 @@ public enum StreamState
 public sealed record StreamStatus(StreamState State, string Message = "", VideoDimensions? Source = null, VideoDimensions? Output = null)
 {
     public static readonly StreamStatus Idle = new(StreamState.Idle);
+    public bool AspectFallback { get; init; }
+    public VideoDimensions? DisplaySize { get; init; }
+    public bool DisplaySizeEstimated { get; init; }
 
     /// <summary>Kamera dianggap menyala dari sisi UI: sedang streaming, atau sedang berganti kamera.</summary>
     public bool IsCameraOn => State is StreamState.Streaming or StreamState.Switching;
@@ -163,6 +166,15 @@ public sealed class CameraStreamer : ICameraStreamer
         try
         {
             _decoders.EnsureAvailable();
+            var displaySizeEstimated = false;
+            if (request.Aspect == PreviewAspect.Native)
+            {
+                VideoDimensions? display = null;
+                try { display = await _adb.GetDisplaySizeAsync(request.Serial, cancellationToken).ConfigureAwait(false); }
+                catch (StreamingException ex) { _logger.LogWarning(ex, "Ukuran layar ponsel tidak dapat dibaca."); }
+                displaySizeEstimated = display is null;
+                request = request with { DisplaySize = display ?? new VideoDimensions(2400, 1080) };
+            }
             var ladder = ScrcpyServerArguments.FallbackLadder(request.Resolution);
             StreamingException? last = null;
 
@@ -172,9 +184,39 @@ public sealed class CameraStreamer : ICameraStreamer
                 var attempt = request with { Resolution = ladder[i] };
                 try
                 {
-                    var session = await RunAttemptAsync(attempt, cancellationToken).ConfigureAwait(false);
+                    Session session;
+                    var aspectFallback = false;
+                    try
+                    {
+                        session = await RunAttemptAsync(attempt, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (StreamingException ex) when (ex.Kind == StreamFailure.Unsupported && request.Aspect == PreviewAspect.Native)
+                    {
+                        _logger.LogWarning("Rasio layar tidak tersedia pada kamera. Memakai tangkapan sensor untuk keluaran FULL.");
+                        try
+                        {
+                            session = await RunAttemptAsync(attempt with { DisplaySize = null }, cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (StreamingException sensorError) when (sensorError.Kind == StreamFailure.Unsupported)
+                        {
+                            session = await RunAttemptAsync(attempt with { Aspect = PreviewAspect.Ratio16x9, DisplaySize = null }, cancellationToken).ConfigureAwait(false);
+                        }
+                        aspectFallback = true;
+                    }
+                    catch (StreamingException ex) when (ex.Kind == StreamFailure.Unsupported
+                        && request.AllowAspectCropFallback && request.Aspect != PreviewAspect.Native)
+                    {
+                        _logger.LogWarning("Rasio {Aspect} tidak tersedia; memakai tangkapan sensor dengan crop keluaran.", request.Aspect);
+                        session = await RunAttemptAsync(attempt with { Aspect = PreviewAspect.Native, DisplaySize = null }, cancellationToken).ConfigureAwait(false);
+                        aspectFallback = true;
+                    }
                     session.Request = request;   // permintaan asli (bukan hasil fallback resolusi), dasar untuk pergantian kamera berikutnya
-                    Publish(new StreamStatus(StreamState.Streaming, string.Empty, session.Source, session.Output));
+                    Publish(new StreamStatus(StreamState.Streaming, string.Empty, session.Source, session.Output)
+                    {
+                        AspectFallback = aspectFallback,
+                        DisplaySize = request.DisplaySize,
+                        DisplaySizeEstimated = displaySizeEstimated
+                    });
                     return;
                 }
                 catch (StreamingException ex) when (IsRetryable(ex.Kind) && i < ladder.Count - 1)
@@ -616,6 +658,8 @@ public sealed class CameraStreamer : ICameraStreamer
         var tail = string.Join("\n", server.RecentOutput);
         string message;
         // Heuristik atas teks keluaran server; pesan pastinya per pabrikan belum diverifikasi di perangkat (Needs Testing).
+        if (tail.Contains("Could not select camera size", StringComparison.OrdinalIgnoreCase))
+            return new StreamingException(StreamFailure.Unsupported, "Rasio atau ukuran tangkapan tidak tersedia pada kamera ini. Coba FULL atau rasio lain.");
         if (tail.Contains("permission", StringComparison.OrdinalIgnoreCase) || tail.Contains("SecurityException", StringComparison.OrdinalIgnoreCase))
             message = "Ponsel menolak akses kamera dari IDCam. Beberapa pabrikan memblokir akses kamera lewat USB debugging; periksa izin di Opsi pengembang.";
         else if (tail.Contains("in use", StringComparison.OrdinalIgnoreCase) || tail.Contains("CameraAccessException", StringComparison.OrdinalIgnoreCase))

@@ -40,10 +40,11 @@ public static class PreviewSizing
     {
         var width = source.Width;
         var height = source.Height;
-        if (maxWidth > 0 && width > maxWidth)
+        if ((maxWidth > 0 && width > maxWidth) || height > 2160)
         {
-            height = (int)Math.Round(source.Height * (double)maxWidth / source.Width);
-            width = maxWidth;
+            var scale = Math.Min(maxWidth > 0 ? (double)maxWidth / width : 1, 2160.0 / height);
+            width = (int)Math.Round(width * scale);
+            height = (int)Math.Round(height * scale);
         }
         width = Math.Max(2, width & ~1);
         height = Math.Max(2, height & ~1);

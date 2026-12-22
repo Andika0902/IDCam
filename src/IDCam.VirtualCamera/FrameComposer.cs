@@ -13,12 +13,15 @@ public sealed class FrameComposer
     private int[] _rows = Array.Empty<int>();
     private int _scaleSourceWidth, _scaleSourceHeight, _scaleWidth, _scaleHeight;
 
-    public FrameComposer(int canvasWidth, int canvasHeight)
+    private readonly bool _cropToCanvas;
+
+    public FrameComposer(int canvasWidth, int canvasHeight, bool cropToCanvas = false)
     {
         if (canvasWidth < 2 || canvasHeight < 2 || canvasWidth > VirtualCameraProtocol.MaxWidth || canvasHeight > VirtualCameraProtocol.MaxHeight)
             throw new ArgumentOutOfRangeException(nameof(canvasWidth), "Ukuran kanvas di luar rentang protokol.");
         Width = canvasWidth & ~1;
         Height = canvasHeight & ~1;
+        _cropToCanvas = cropToCanvas;
         Canvas = new byte[Width * Height * 4];
     }
 
@@ -68,10 +71,11 @@ public sealed class FrameComposer
             return;
         }
 
-        Array.Clear(Canvas);
-        // Alfa 255 pada bilah hitam.
-        var canvasPixels = MemoryMarshal.Cast<byte, uint>(Canvas.AsSpan());
-        canvasPixels.Fill(0xFF000000u);
+        if (!_cropToCanvas)
+        {
+            // Alfa 255 pada bilah hitam.
+            MemoryMarshal.Cast<byte, uint>(Canvas.AsSpan()).Fill(0xFF000000u);
+        }
         ScaleInto(image, iw, ih);
     }
 
@@ -133,44 +137,66 @@ public sealed class FrameComposer
 
     private void ScaleInto(ReadOnlySpan<byte> image, int iw, int ih)
     {
-        var (x0, y0, rw, rh) = FitRect(iw, ih, Width, Height);
+        int cropX = 0, cropY = 0, sw = iw, sh = ih;
+        int x0, y0, rw, rh;
+        if (_cropToCanvas)
+        {
+            // Potong bagian tengah setelah rotasi agar rasio keluaran sama dengan preview.
+            if ((long)iw * Height > (long)ih * Width)
+                sw = Math.Max(1, (int)((long)ih * Width / Height));
+            else
+                sh = Math.Max(1, (int)((long)iw * Height / Width));
+            cropX = (iw - sw) / 2;
+            cropY = (ih - sh) / 2;
+            (x0, y0, rw, rh) = (0, 0, Width, Height);
+        }
+        else
+            (x0, y0, rw, rh) = FitRect(iw, ih, Width, Height);
+
+        if (sw == rw && sh == rh)
+        {
+            for (var y = 0; y < rh; y++)
+                image.Slice(((y + cropY) * iw + cropX) * 4, rw * 4)
+                    .CopyTo(Canvas.AsSpan(((y + y0) * Width + x0) * 4, rw * 4));
+            return;
+        }
 
         // Peta horizontal dan vertikal dipakai ulang selama dimensi sumber/tujuan tidak berubah.
         // Ini menghilangkan pembagian integer per piksel/baris pada setiap frame kamera.
-        if (_scaleSourceWidth != iw || _scaleSourceHeight != ih || _scaleWidth != rw || _scaleHeight != rh)
+        if (_scaleSourceWidth != sw || _scaleSourceHeight != sh || _scaleWidth != rw || _scaleHeight != rh)
         {
             if (_columns.Length < rw * 3) _columns = new int[rw * 3];
             if (_rows.Length < rh * 3) _rows = new int[rh * 3];
 
             for (var x = 0; x < rw; x++)
             {
-                var position = (2L * x + 1) * iw * 65536 / (2L * rw) - 32768;
-                position = Math.Clamp(position, 0, (long)(iw - 1) * 65536);
+                var position = (2L * x + 1) * sw * 65536 / (2L * rw) - 32768;
+                position = Math.Clamp(position, 0, (long)(sw - 1) * 65536);
                 var left = (int)(position >> 16);
                 _columns[x] = left;
-                _columns[rw + x] = Math.Min(left + 1, iw - 1);
+                _columns[rw + x] = Math.Min(left + 1, sw - 1);
                 _columns[2 * rw + x] = (int)((position >> 8) & 0xFF);
             }
 
             for (var y = 0; y < rh; y++)
             {
-                var position = (2L * y + 1) * ih * 65536 / (2L * rh) - 32768;
-                position = Math.Clamp(position, 0, (long)(ih - 1) * 65536);
+                var position = (2L * y + 1) * sh * 65536 / (2L * rh) - 32768;
+                position = Math.Clamp(position, 0, (long)(sh - 1) * 65536);
                 var top = (int)(position >> 16);
                 _rows[y] = top;
-                _rows[rh + y] = Math.Min(top + 1, ih - 1);
+                _rows[rh + y] = Math.Min(top + 1, sh - 1);
                 _rows[2 * rh + y] = (int)((position >> 8) & 0xFF);
             }
-            _scaleSourceWidth = iw;
-            _scaleSourceHeight = ih;
+            _scaleSourceWidth = sw;
+            _scaleSourceHeight = sh;
             _scaleWidth = rw;
             _scaleHeight = rh;
         }
 
         for (var y = 0; y < rh; y++)
         {
-            var top = _rows[y];
-            var bottom = _rows[rh + y];
+            var top = _rows[y] + cropY;
+            var bottom = _rows[rh + y] + cropY;
             var wy = _rows[2 * rh + y];
             var rowTop = image.Slice(top * iw * 4, iw * 4);
             var rowBottom = image.Slice(bottom * iw * 4, iw * 4);
@@ -179,8 +205,8 @@ public sealed class FrameComposer
             for (var x = 0; x < rw; x++)
             {
                 var wx = _columns[2 * rw + x];
-                var l = _columns[x] * 4;
-                var r = _columns[rw + x] * 4;
+                var l = (_columns[x] + cropX) * 4;
+                var r = (_columns[rw + x] + cropX) * 4;
                 for (var k = 0; k < 3; k++)
                 {
                     var upper = rowTop[l + k] * (256 - wx) + rowTop[r + k] * wx;

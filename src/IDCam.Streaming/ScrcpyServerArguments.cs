@@ -1,5 +1,6 @@
 using System.Globalization;
 using IDCam.Core.Settings;
+using IDCam.Streaming.Device;
 
 namespace IDCam.Streaming;
 
@@ -28,10 +29,20 @@ public static class ScrcpyServerArguments
     {
         if (!Enum.IsDefined(request.Camera)) throw new StreamingException(StreamFailure.InvalidRequest, "Pilihan kamera tidak valid.");
         if (!Enum.IsDefined(request.Resolution)) throw new StreamingException(StreamFailure.InvalidRequest, "Pilihan resolusi tidak valid.");
+        if (!Enum.IsDefined(request.Aspect)) throw new StreamingException(StreamFailure.InvalidRequest, "Pilihan rasio kamera tidak valid.");
         if (request.FrameRate is < 1 or > 120) throw new StreamingException(StreamFailure.InvalidRequest, "Frame rate tidak valid.");
         if (scid < 0) throw new StreamingException(StreamFailure.InvalidRequest, "scid tidak valid.");
 
         var (width, height) = request.Resolution.ToSize();
+        var (aspect, maxSize) = request.Aspect switch
+        {
+            PreviewAspect.Ratio1x1 => ("1:1", height),
+            PreviewAspect.Ratio4x3 => ("4:3", height * 4 / 3),
+            PreviewAspect.Ratio16x9 => ("16:9", width),
+            PreviewAspect.Native when request.DisplaySize is { Width: > 0, Height: > 0 } display =>
+                (AndroidDisplaySize.Ratio(display), PreviewAspectExtensions.FullSize(height, (double)display.Width / display.Height).Width),
+            _ => ("sensor", width)
+        };
         var facing = request.Camera == CameraFacing.Front ? "front" : "back";
         var inv = CultureInfo.InvariantCulture;
 
@@ -44,7 +55,8 @@ public static class ScrcpyServerArguments
             "control=true",       // control channel pada sesi yang sama: hanya dipakai untuk senter dan zoom kamera, tidak ada input ke layar
             "video_source=camera",
             $"camera_facing={facing}",
-            string.Create(inv, $"camera_size={width}x{height}"),
+            $"camera_ar={aspect}",
+            string.Create(inv, $"max_size={maxSize}"),
             string.Create(inv, $"camera_fps={request.FrameRate}"),
             "video_codec=h264",
             string.Create(inv, $"video_bit_rate={BitRateFor(request.Resolution)}"),

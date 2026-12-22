@@ -97,6 +97,7 @@ public class H264Tests
         Assert.Equal(new VideoDimensions(1280, 720), Decoding.PreviewSizing.Fit(new VideoDimensions(3840, 2160), 1280));
         Assert.Equal(new VideoDimensions(1280, 720), Decoding.PreviewSizing.Fit(new VideoDimensions(1280, 720), 1280));
         Assert.Equal(new VideoDimensions(640, 480), Decoding.PreviewSizing.Fit(new VideoDimensions(640, 480), 1280));
+        Assert.Equal(new VideoDimensions(2880, 2160), Decoding.PreviewSizing.Fit(new VideoDimensions(3840, 2880), 3840));
         var odd = Decoding.PreviewSizing.Fit(new VideoDimensions(1000, 563), 501);
         Assert.Equal(0, odd.Width % 2);
         Assert.Equal(0, odd.Height % 2);

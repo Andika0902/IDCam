@@ -1,6 +1,7 @@
 using System.Globalization;
 using IDCam.Adb;
 using IDCam.Adb.Process;
+using IDCam.Streaming.H264;
 using Microsoft.Extensions.Logging;
 
 namespace IDCam.Streaming.Device;
@@ -29,6 +30,7 @@ public interface IStreamAdb
 
     /// <summary>Keluaran <c>pm list features</c>: cadangan bila dumpsys tidak bisa dibaca.</summary>
     Task<string> ListFeaturesAsync(string serial, CancellationToken cancellationToken);
+    Task<VideoDimensions?> GetDisplaySizeAsync(string serial, CancellationToken cancellationToken);
 }
 
 public sealed class StreamAdb : IStreamAdb
@@ -117,6 +119,9 @@ public sealed class StreamAdb : IStreamAdb
 
     public Task<string> ListFeaturesAsync(string serial, CancellationToken cancellationToken)
         => ShellTextAsync(serial, new[] { "pm", "list", "features" }, cancellationToken);
+
+    public async Task<VideoDimensions?> GetDisplaySizeAsync(string serial, CancellationToken cancellationToken)
+        => AndroidDisplaySize.Parse(await ShellTextAsync(serial, new[] { "wm", "size" }, cancellationToken).ConfigureAwait(false));
 
     private async Task<string> ShellTextAsync(string serial, string[] command, CancellationToken ct)
     {

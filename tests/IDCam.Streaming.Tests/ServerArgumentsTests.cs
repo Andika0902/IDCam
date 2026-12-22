@@ -1,4 +1,5 @@
 using IDCam.Core.Settings;
+using IDCam.Streaming.H264;
 using Xunit;
 
 namespace IDCam.Streaming.Tests;
@@ -45,7 +46,8 @@ public class ServerArgumentsTests
     {
         var args = ScrcpyServerArguments.Build(Req(CameraFacing.Front, StreamResolution.P720, 60), 1);
         Assert.Contains("camera_facing=front", args);
-        Assert.Contains("camera_size=1280x720", args);
+        Assert.Contains("camera_ar=16:9", args);
+        Assert.Contains("max_size=1280", args);
         Assert.Contains("camera_fps=60", args);
         Assert.Contains("video_bit_rate=6000000", args);
     }
@@ -53,18 +55,43 @@ public class ServerArgumentsTests
     [Fact]
     public void Tidak_memakai_opsi_yang_saling_melarang()
     {
-        // Dokumen scrcpy: camera_id dan camera_facing tidak boleh bersamaan; camera_size melarang max_size dan camera_ar.
+        // Pilih rasio dan batas ukuran agar scrcpy memilih ukuran tangkapan yang tersedia.
         var args = ScrcpyServerArguments.Build(Req(), 1);
         Assert.DoesNotContain(args, a => a.StartsWith("camera_id="));
-        Assert.DoesNotContain(args, a => a.StartsWith("max_size="));
-        Assert.DoesNotContain(args, a => a.StartsWith("camera_ar="));
+        Assert.DoesNotContain(args, a => a.StartsWith("camera_size="));
+        Assert.Contains("max_size=1920", args);
+        Assert.Contains("camera_ar=16:9", args);
     }
 
     [Fact]
     public void Nilai_argumen_tidak_memuat_spasi_atau_karakter_shell()
     {
         foreach (var a in ScrcpyServerArguments.Build(Req(), int.MaxValue))
-            Assert.True(a.All(c => char.IsAsciiLetterOrDigit(c) || c is '=' or '_' or 'x'), a);
+            Assert.True(a.All(c => char.IsAsciiLetterOrDigit(c) || c is '=' or '_' or ':'), a);
+    }
+
+    [Theory]
+    [InlineData(PreviewAspect.Ratio1x1, "1:1", 1080)]
+    [InlineData(PreviewAspect.Ratio4x3, "4:3", 1440)]
+    [InlineData(PreviewAspect.Ratio16x9, "16:9", 1920)]
+    [InlineData(PreviewAspect.Native, "sensor", 1920)]
+    public void Rasio_diminta_langsung_dari_kamera(PreviewAspect aspect, string ratio, int maxSize)
+    {
+        var args = ScrcpyServerArguments.Build(Req() with { Aspect = aspect }, 1);
+        Assert.Contains($"camera_ar={ratio}", args);
+        Assert.Contains($"max_size={maxSize}", args);
+        Assert.DoesNotContain(args, a => a.StartsWith("camera_size="));
+    }
+
+    [Fact]
+    public void Full_meminta_rasio_layar_dengan_batas_ukuran_stream()
+    {
+        var args = ScrcpyServerArguments.Build(Req() with
+        {
+            Aspect = PreviewAspect.Native, DisplaySize = new VideoDimensions(2340, 1080)
+        }, 1);
+        Assert.Contains("camera_ar=13:6", args);
+        Assert.Contains("max_size=2340", args);
     }
 
     [Fact]
@@ -87,6 +114,7 @@ public class ServerArgumentsTests
         Assert.Equal(StreamFailure.InvalidRequest, ex.Kind);
         Assert.Throws<StreamingException>(() => ScrcpyServerArguments.Build(Req(fps: 500), 1));
         Assert.Throws<StreamingException>(() => ScrcpyServerArguments.Build(Req(res: (StreamResolution)99), 1));
+        Assert.Throws<StreamingException>(() => ScrcpyServerArguments.Build(Req() with { Aspect = (PreviewAspect)99 }, 1));
         Assert.Throws<StreamingException>(() => ScrcpyServerArguments.Build(Req(), -5));
     }
 

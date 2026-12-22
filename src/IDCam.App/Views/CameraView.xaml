@@ -25,12 +25,11 @@
                     <TextBlock Text="{Binding PreviewStatusHint}" Style="{StaticResource Muted}" TextAlignment="Center" HorizontalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- Area gambar. Rasio 16:9 / 4:3 membatasi bingkai (gambar tetap Uniform, tanpa peregangan); Asli (Ratio 0) mengikuti rasio frame sehingga
-                     pembungkus menempel pada gambar. Hamparan dan grid menempel pada bingkai ini. Resolusi stream tidak dipengaruhi. -->
-                <views:AspectRatioBox Ratio="{Binding PreviewAspectRatio}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <!-- Rasio tetap mengisi bingkai dengan crop terpusat tanpa meregangkan gambar. Hamparan mengikuti bingkai preview. -->
+                <views:AspectRatioBox Ratio="{Binding PreviewAspectRatio}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       Visibility="{Binding IsPreviewVisible, Converter={StaticResource BoolToVisibility}}">
                     <Grid Background="Black" ClipToBounds="True">
-                        <Image Source="{Binding PreviewSource}" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear"
+                        <Image Source="{Binding PreviewSource}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Linear"
                                AutomationProperties.Name="{loc:Loc Cam_PreviewAria}">
                             <Image.LayoutTransform>
                                 <TransformGroup>
@@ -40,15 +39,22 @@
                             </Image.LayoutTransform>
                         </Image>
 
-                        <!-- Grid 3x3: tidak menerima input (IsHitTestVisible=False) sehingga kontrol kamera tetap bisa dipakai. Bayangan tipis menjaga garis terlihat di gambar terang. -->
-                        <UniformGrid Rows="3" Columns="3" IsHitTestVisible="False" Visibility="{Binding IsGridVisible, Converter={StaticResource BoolToVisibility}}">
-                            <UniformGrid.Effect>
+                        <!-- Garis sepertiga mengikuti ukuran bingkai yang terlihat. -->
+                        <Grid IsHitTestVisible="False" Visibility="{Binding IsGridVisible, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.Effect>
                                 <DropShadowEffect ShadowDepth="0" BlurRadius="2" Color="Black" Opacity="0.85"/>
-                            </UniformGrid.Effect>
-                            <Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/>
-                            <Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/>
-                            <Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/><Border Style="{StaticResource GridCell}" BorderBrush="{Binding OverlayGridBrush}"/>
-                        </UniformGrid>
+                            </Grid.Effect>
+                            <Border Grid.RowSpan="3" Grid.Column="1" Width="1.5" HorizontalAlignment="Left" Background="{Binding OverlayGridBrush}"/>
+                            <Border Grid.RowSpan="3" Grid.Column="2" Width="1.5" HorizontalAlignment="Left" Background="{Binding OverlayGridBrush}"/>
+                            <Border Grid.ColumnSpan="3" Grid.Row="1" Height="1.5" VerticalAlignment="Top" Background="{Binding OverlayGridBrush}"/>
+                            <Border Grid.ColumnSpan="3" Grid.Row="2" Height="1.5" VerticalAlignment="Top" Background="{Binding OverlayGridBrush}"/>
+                        </Grid>
 
                         <!-- Informasi FPS dan resolusi (kiri atas). Latar gelap transparan menjaga keterbacaan pada gambar terang. -->
                         <Border Style="{StaticResource OverlayPill}" Visibility="{Binding IsStreamInfoVisible, Converter={StaticResource BoolToVisibility}}">

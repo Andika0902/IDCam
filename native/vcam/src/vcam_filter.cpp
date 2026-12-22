@@ -55,10 +55,28 @@ struct FormatEntry
 constexpr FormatEntry kFormats[] = {
     {PixelFormat::Yuy2, 1920, 1080, 60}, {PixelFormat::Yuy2, 1920, 1080, 30},
     {PixelFormat::Yuy2, 1280, 720, 60},  {PixelFormat::Yuy2, 1280, 720, 30},
+    {PixelFormat::Yuy2, 1440, 1080, 60}, {PixelFormat::Yuy2, 1440, 1080, 30},
+    {PixelFormat::Yuy2, 960, 720, 60},   {PixelFormat::Yuy2, 960, 720, 30},
+    {PixelFormat::Yuy2, 1080, 1080, 60}, {PixelFormat::Yuy2, 1080, 1080, 30},
+    {PixelFormat::Yuy2, 720, 720, 60},   {PixelFormat::Yuy2, 720, 720, 30},
+    {PixelFormat::Yuy2, 480, 480, 60},   {PixelFormat::Yuy2, 480, 480, 30},
     {PixelFormat::Yuy2, 640, 480, 60},   {PixelFormat::Yuy2, 640, 480, 30},
+    {PixelFormat::Yuy2, 2400, 1080, 60}, {PixelFormat::Yuy2, 2400, 1080, 30},
+    {PixelFormat::Yuy2, 2340, 1080, 60}, {PixelFormat::Yuy2, 2340, 1080, 30},
+    {PixelFormat::Yuy2, 1600, 720, 60}, {PixelFormat::Yuy2, 1600, 720, 30},
+    {PixelFormat::Yuy2, 1560, 720, 60}, {PixelFormat::Yuy2, 1560, 720, 30},
     {PixelFormat::Rgb24, 1920, 1080, 60}, {PixelFormat::Rgb24, 1920, 1080, 30},
     {PixelFormat::Rgb24, 1280, 720, 60},  {PixelFormat::Rgb24, 1280, 720, 30},
+    {PixelFormat::Rgb24, 1440, 1080, 60}, {PixelFormat::Rgb24, 1440, 1080, 30},
+    {PixelFormat::Rgb24, 960, 720, 60},   {PixelFormat::Rgb24, 960, 720, 30},
+    {PixelFormat::Rgb24, 1080, 1080, 60}, {PixelFormat::Rgb24, 1080, 1080, 30},
+    {PixelFormat::Rgb24, 720, 720, 60},   {PixelFormat::Rgb24, 720, 720, 30},
+    {PixelFormat::Rgb24, 480, 480, 60},   {PixelFormat::Rgb24, 480, 480, 30},
     {PixelFormat::Rgb24, 640, 480, 60},   {PixelFormat::Rgb24, 640, 480, 30},
+    {PixelFormat::Rgb24, 2400, 1080, 60}, {PixelFormat::Rgb24, 2400, 1080, 30},
+    {PixelFormat::Rgb24, 2340, 1080, 60}, {PixelFormat::Rgb24, 2340, 1080, 30},
+    {PixelFormat::Rgb24, 1600, 720, 60}, {PixelFormat::Rgb24, 1600, 720, 30},
+    {PixelFormat::Rgb24, 1560, 720, 60}, {PixelFormat::Rgb24, 1560, 720, 30},
 };
 constexpr int kFormatCount = static_cast<int>(sizeof(kFormats) / sizeof(kFormats[0]));
 
@@ -81,7 +99,7 @@ AM_MEDIA_TYPE* NewMediaType(const FormatEntry& e)
     const LONG size = SampleSize(e);
     vih->rcSource = RECT{0, 0, e.width, e.height};
     vih->rcTarget = RECT{0, 0, e.width, e.height};
-    vih->dwBitRate = static_cast<DWORD>(static_cast<uint64_t>(size) * 8 * static_cast<uint64_t>(e.fps));
+    vih->dwBitRate = static_cast<DWORD>(std::min<uint64_t>(UINT32_MAX, static_cast<uint64_t>(size) * 8 * static_cast<uint64_t>(e.fps)));
     vih->AvgTimePerFrame = 10000000LL / e.fps;
     BITMAPINFOHEADER& bi = vih->bmiHeader;
     bi.biSize = sizeof(BITMAPINFOHEADER);

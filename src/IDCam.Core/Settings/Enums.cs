@@ -11,21 +11,32 @@ public enum LogVerbosity { Warning, Information, Debug }
 /// <summary>Mode tema antarmuka. <see cref="System"/> mengikuti preferensi tema aplikasi Windows.</summary>
 public enum ThemeMode { Dark, Light, System }
 
-/// <summary>Rasio area pratinjau kamera. Hanya memengaruhi tampilan, tidak mengubah resolusi stream.</summary>
-public enum PreviewAspect { Ratio16x9, Ratio4x3, Native }
+/// <summary>Rasio tangkapan kamera, pratinjau, dan keluaran kamera virtual.</summary>
+public enum PreviewAspect { Ratio16x9, Ratio4x3, Native, Ratio1x1 }
 
 /// <summary>Bahasa antarmuka yang resource terjemahannya tersedia.</summary>
 public enum AppLanguage { Indonesian, English }
 
 public static class PreviewAspectExtensions
 {
-    /// <summary>Lebar dibagi tinggi, atau 0 untuk <see cref="PreviewAspect.Native"/> (ikuti rasio frame kamera).</summary>
+    /// <summary>Lebar dibagi tinggi, atau 0 untuk FULL yang mengikuti rasio layar ponsel.</summary>
     public static double ToRatio(this PreviewAspect value) => value switch
     {
         PreviewAspect.Ratio16x9 => 16.0 / 9.0,
         PreviewAspect.Ratio4x3 => 4.0 / 3.0,
+        PreviewAspect.Ratio1x1 => 1.0,
         _ => 0.0
     };
+
+    /// <summary>Ukuran keluaran FULL mengikuti rasio layar, dalam batas protokol kamera virtual.</summary>
+    public static (int Width, int Height) FullSize(int targetHeight, double ratio)
+    {
+        if (targetHeight < 2 || !double.IsFinite(ratio) || ratio < 1 || ratio > 4)
+            throw new ArgumentOutOfRangeException(nameof(ratio));
+        var height = Math.Max(2, Math.Min(Math.Min(targetHeight, 2160), (int)(3840 / ratio)) & ~1);
+        var width = Math.Min(3840, (int)Math.Round(height * ratio) & ~1);
+        return (width, height);
+    }
 }
 
 /// <summary>Pemetaan slider Skala UI (0-100 %) ke faktor skala tata letak.</summary>

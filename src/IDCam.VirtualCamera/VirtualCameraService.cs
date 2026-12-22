@@ -14,7 +14,10 @@ public sealed record VirtualCameraStatus(VirtualCameraState State, VirtualCamera
 }
 
 /// <summary>Ukuran kanvas dan frame rate nominal yang ditawarkan ke aplikasi tujuan, serta rotasi/cermin awal.</summary>
-public sealed record VirtualCameraOptions(int Width, int Height, int FrameRate, int Rotation, bool Mirror);
+public sealed record VirtualCameraOptions(int Width, int Height, int FrameRate, int Rotation, bool Mirror)
+{
+    public bool CropToCanvas { get; init; }
+}
 
 /// <summary>Snapshot metrik jalur Virtual Camera. Durasi adalah waktu kerja internal, bukan end-to-end latency.</summary>
 public sealed record VirtualCameraMetricsSnapshot(
@@ -196,7 +199,8 @@ public sealed class VirtualCameraService : IVirtualCameraService
 
             if (_options is not null && Status.State == VirtualCameraState.Active)
             {
-                if (_options.Width == options.Width && _options.Height == options.Height && _options.FrameRate == options.FrameRate)
+                if (_options.Width == options.Width && _options.Height == options.Height && _options.FrameRate == options.FrameRate
+                    && _options.CropToCanvas == options.CropToCanvas)
                 {
                     SetTransform(options.Rotation, options.Mirror);
                     return Status;
@@ -227,7 +231,7 @@ public sealed class VirtualCameraService : IVirtualCameraService
 
             try
             {
-                var composer = new FrameComposer(options.Width, options.Height);
+                var composer = new FrameComposer(options.Width, options.Height, options.CropToCanvas);
                 var writer = SharedFrameWriter.Create(options.FrameRate);
                 _logger.LogInformation("Shared memory kamera tersedia melalui mapping Global broker lintas sesi.");
                 _writer = writer;

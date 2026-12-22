@@ -82,6 +82,25 @@ public class FrameComposerTests
     }
 
     [Fact]
+    public void Four_by_three_output_crops_widescreen_without_stretching()
+    {
+        var composer = new FrameComposer(24, 18, cropToCanvas: true);
+        var frame = Marked(32, 18);
+        composer.Compose(frame, 32, 18, 0, false);
+        Assert.Equal((4, 0, 7, 255), Pixel(composer, 0, 0));
+        Assert.Equal((27, 17, 7, 255), Pixel(composer, 23, 17));
+    }
+
+    [Fact]
+    public void Four_by_three_crop_preserves_center_after_rotation_and_scaling()
+    {
+        var composer = new FrameComposer(8, 6, cropToCanvas: true);
+        composer.Compose(Marked(6, 16), 6, 16, 90, false);
+        Assert.Equal((0, 11, 7, 255), Pixel(composer, 0, 0));
+        Assert.Equal((5, 4, 7, 255), Pixel(composer, 7, 5));
+    }
+
+    [Fact]
     public void Flat_color_stays_the_same_color_when_scaled()
     {
         var composer = new FrameComposer(64, 36);

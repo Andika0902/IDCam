@@ -63,7 +63,8 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
     private bool _showStreamInfo = true;
     private bool _showGrid;
     private bool _showConnectionIndicator = true;
-    private double _previewAspectRatio = PreviewAspect.Ratio16x9.ToRatio();
+    private PreviewAspect _previewAspect = PreviewAspect.Ratio16x9;
+    private bool _allowAspectCropFallback;
     private string _overlayColor = AppSettings.DefaultOverlayColor;
     private string _streamInfoText = string.Empty;
     private int _activeFrameRate;               // fps yang dipakai sesi yang sedang berjalan (bukan pilihan terbaru di Pengaturan)
@@ -139,7 +140,7 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
 
     // ---- Streaming ----
 
-    public ImageSource? PreviewSource { get => _previewSource; private set => SetProperty(ref _previewSource, value); }
+    public ImageSource? PreviewSource { get => _previewSource; private set { if (SetProperty(ref _previewSource, value)) OnPropertyChanged(nameof(PreviewAspectRatio)); } }
     /// <summary>Kamera menyala dari sisi UI. Termasuk saat berganti kamera (Switching), agar preview dan tombol tidak berkedip menjadi "mati".</summary>
     public bool IsStreaming => _streamStatus.IsCameraOn;
     public bool IsPreviewVisible => IsStreaming;
@@ -149,8 +150,17 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
     public bool IsGridVisible => IsStreaming && _showGrid;
     public bool IsConnectionIndicatorVisible => IsStreaming && _showConnectionIndicator;
 
-    /// <summary>Lebar/tinggi area preview; 0 berarti ikuti rasio asli frame. Hanya tampilan: resolusi stream tidak berubah.</summary>
-    public double PreviewAspectRatio { get => _previewAspectRatio; private set => SetProperty(ref _previewAspectRatio, value); }
+    private double FullAspectRatio => _streamStatus.DisplaySize is { Width: > 0, Height: > 0 } size
+        ? (double)size.Width / size.Height : 20.0 / 9.0;
+
+    /// <summary>FULL mengikuti rasio layar ponsel dalam orientasi lanskap.</summary>
+    public double PreviewAspectRatio
+    {
+        get
+        {
+            return _previewAspect == PreviewAspect.Native ? FullAspectRatio : _previewAspect.ToRatio();
+        }
+    }
 
     /// <summary>Warna teks info dan indikator, serta garis grid (dengan sedikit transparansi), dari pengaturan Warna Hamparan.</summary>
     public Brush OverlayBrush => OverlayColors.ToBrush(_overlayColor);
@@ -203,7 +213,12 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
         _activeFrameRate = _frameRate;
         try
         {
-            await _streamer.StartAsync(new CameraStreamRequest(serial, _camera, _resolution, _frameRate) { PreviewMaxWidth = PreviewWidthForVirtualCamera() }, token);
+            await _streamer.StartAsync(new CameraStreamRequest(serial, _camera, _resolution, _frameRate)
+            {
+                PreviewMaxWidth = PreviewWidthForVirtualCamera(),
+                Aspect = _previewAspect,
+                AllowAspectCropFallback = _allowAspectCropFallback
+            }, token);
         }
         catch (OperationCanceledException) { /* dibatalkan pengguna */ }
         catch (StreamingException ex) { Notice = ex.Message; }
@@ -262,8 +277,13 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
     {
         var wasStreaming = IsStreaming;
         _streamStatus = status;
+        OnPropertyChanged(nameof(PreviewAspectRatio));
         if (wasStreaming && !IsStreaming) _preview.Clear();
         if (status.State == StreamState.Failed) Notice = status.Message;
+        if (status.State == StreamState.Streaming && status.AspectFallback)
+            Notice = Loc.Base(_previewAspect == PreviewAspect.Native ? "Display_FullCropActive" : "Display_AspectFallbackActive");
+        else if (status.State == StreamState.Streaming && status.DisplaySizeEstimated)
+            Notice = Loc.Base("Display_FullEstimated");
         if (status.State == StreamState.Streaming && status.Source is { } source) StreamInfoText = BuildStreamInfo(source);   // Switching mempertahankan teks lama
 
         Controls.SetStreaming(IsStreaming);
@@ -336,7 +356,18 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
                 if (_vcamEnabled)
                 {
                     var (w, h) = _resolution.ToSize();
-                    _ = _vcam.StartAsync(new VirtualCameraOptions(w, h, _frameRate, _rotation, _mirror));
+                    if (_previewAspect == PreviewAspect.Ratio4x3)
+                        w = h * 4 / 3;
+                    else if (_previewAspect == PreviewAspect.Ratio1x1)
+                        w = h;
+                    else if (_previewAspect == PreviewAspect.Native)
+                    {
+                        (w, h) = PreviewAspectExtensions.FullSize(h, FullAspectRatio);
+                    }
+                    _ = _vcam.StartAsync(new VirtualCameraOptions(w, h, _frameRate, _rotation, _mirror)
+                    {
+                        CropToCanvas = true
+                    });
                 }
                 else
                 {
@@ -475,6 +506,8 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
         var previousResolution = _resolution;
         var previousFrameRate = _frameRate;
         var previousVirtualCameraEnabled = _vcamEnabled;
+        var previousAspect = _previewAspect;
+        var previousFallback = _allowAspectCropFallback;
         _loading = true;
         try
         {
@@ -488,7 +521,9 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
             _showGrid = s.ShowCompositionGrid;
             _showConnectionIndicator = s.ShowConnectionIndicator;
             _overlayColor = s.OverlayColor;
-            PreviewAspectRatio = s.PreviewAspect.ToRatio();
+            _previewAspect = s.PreviewAspect;
+            _allowAspectCropFallback = s.AllowAspectCropFallback;
+            OnPropertyChanged(nameof(PreviewAspectRatio));
             // Hanya bila bagian Filters pada pengaturan benar-benar berubah (mis. "Pulihkan default"). Perubahan pengaturan lain, misalnya pilihan kamera yang
             // baru disimpan, tidak boleh menimpa nilai slider yang sedang digeser dan belum sempat tersimpan.
             if (s.Filters != _knownFilters)
@@ -503,11 +538,12 @@ public sealed class CameraViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsConnectionIndicatorVisible));
         OnPropertyChanged(nameof(OverlayBrush));
         OnPropertyChanged(nameof(OverlayGridBrush));
-        var streamQualityChanged = _resolution != previousResolution || _frameRate != previousFrameRate;
+        var streamQualityChanged = _resolution != previousResolution || _frameRate != previousFrameRate || previousAspect != _previewAspect
+            || previousFallback != _allowAspectCropFallback;
         if (IsStreaming && streamQualityChanged && _targetSerial is { } serial)
             _ = RestartStreamForQualityAsync(serial);
 
-        if (IsStreaming && previousVirtualCameraEnabled != _vcamEnabled)
+        if (IsStreaming && !streamQualityChanged && previousVirtualCameraEnabled != _vcamEnabled)
             UpdateVirtualCamera(_streamStatus);
     }
 

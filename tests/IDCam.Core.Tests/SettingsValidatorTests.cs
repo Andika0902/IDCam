@@ -193,14 +193,23 @@ public class SettingsValidatorTests
     {
         Assert.Equal(16.0 / 9.0, PreviewAspect.Ratio16x9.ToRatio(), 6);
         Assert.Equal(4.0 / 3.0, PreviewAspect.Ratio4x3.ToRatio(), 6);
+        Assert.Equal(1.0, PreviewAspect.Ratio1x1.ToRatio());
         Assert.Equal(0.0, PreviewAspect.Native.ToRatio());
+    }
+
+    [Fact]
+    public void Full_ukuran_mengikuti_rasio_layar_dalam_batas_virtual_camera()
+    {
+        Assert.Equal((2400, 1080), PreviewAspectExtensions.FullSize(1080, 20.0 / 9.0));
+        Assert.Equal((2340, 1080), PreviewAspectExtensions.FullSize(1080, 13.0 / 6.0));
+        Assert.Equal((3840, 1728), PreviewAspectExtensions.FullSize(2160, 20.0 / 9.0));
     }
 
     [Fact]
     public void New_enum_names_are_stable_because_they_are_persisted_in_settings_json()
     {
         Assert.Equal(new[] { "Dark", "Light", "System" }, Enum.GetNames<ThemeMode>());
-        Assert.Equal(new[] { "Ratio16x9", "Ratio4x3", "Native" }, Enum.GetNames<PreviewAspect>());
+        Assert.Equal(new[] { "Ratio16x9", "Ratio4x3", "Native", "Ratio1x1" }, Enum.GetNames<PreviewAspect>());
         Assert.Equal(new[] { "Indonesian", "English" }, Enum.GetNames<AppLanguage>());
     }
 }

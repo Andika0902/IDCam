@@ -155,6 +155,7 @@ internal sealed class FakeStreamAdb : IStreamAdb
     public bool ServerExitsImmediately { get; set; }
     /// <summary>Bila diisi dan bernilai true untuk argumen server, server langsung berhenti (mis. kamera tujuan tidak bisa dibuka).</summary>
     public Func<IReadOnlyList<string>, bool>? ServerExitsWhen { get; set; }
+    public IReadOnlyList<string> ServerOutputOnExit { get; set; } = Array.Empty<string>();
     public int PushCount => Log.Count(l => l == "push");
     public IReadOnlyList<string>? LastServerArguments { get; private set; }
 
@@ -169,6 +170,8 @@ internal sealed class FakeStreamAdb : IStreamAdb
     public string DumpsysOutput { get; set; } = "";
     public string FeaturesOutput { get; set; } = "";
     public bool ListCamerasFails { get; set; }
+    public VideoDimensions? DisplaySize { get; set; } = new(2400, 1080);
+    public Task<VideoDimensions?> GetDisplaySizeAsync(string serial, CancellationToken cancellationToken) => Task.FromResult(DisplaySize);
     public int ListCamerasCalls => Log.Count(l => l == "list-cameras");
 
     public Task<string> ListCamerasAsync(string serial, CancellationToken cancellationToken)
@@ -195,7 +198,11 @@ internal sealed class FakeStreamAdb : IStreamAdb
             ServerArguments.Add(serverArguments);
             MaxConcurrentServers = Math.Max(MaxConcurrentServers, Servers.Count(p => !p.Killed && !p.Exited.IsCompleted));
         }
-        if (ServerExitsImmediately || ServerExitsWhen?.Invoke(serverArguments) == true) Server.ExitNow(1);
+        if (ServerExitsImmediately || ServerExitsWhen?.Invoke(serverArguments) == true)
+        {
+            Server.RecentOutput = ServerOutputOnExit;
+            Server.ExitNow(1);
+        }
         return Server;
     }
 }
