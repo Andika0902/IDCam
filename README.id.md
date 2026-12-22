@@ -132,7 +132,7 @@ Backend tambahan untuk aplikasi yang menggunakan Windows Frame Server dijelaskan
 
 ## Installer Windows
 
-Installer Inno Setup satu file (`IDCam-Setup.exe`) dan uninstaller dijelaskan di [dokumentasi Installer](docs/INSTALLER.md). Status build dan tes dicatat di `INSTALLER-BUILD-REPORT.md`. Build dengan `scripts\build-installer.ps1`.
+Installer Inno Setup satu file (`IDCam-Setup.exe`) dan uninstaller dijelaskan di [dokumentasi Installer](docs/INSTALLER.md). Build dengan `scripts\build-installer.ps1`.
 
 ## Berkontribusi
 

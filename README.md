@@ -132,7 +132,7 @@ An additional backend for apps using Windows Frame Server is documented in [Medi
 
 ## Windows installer
 
-The single-file Inno Setup installer (`IDCam-Setup.exe`) and uninstaller are described in [Installer documentation](docs/INSTALLER.md). Build and test status is recorded in `INSTALLER-BUILD-REPORT.md`. Build it with `scripts\build-installer.ps1`.
+The single-file Inno Setup installer (`IDCam-Setup.exe`) and uninstaller are described in [Installer documentation](docs/INSTALLER.md). Build it with `scripts\build-installer.ps1`.
 
 ## Contributing
 
