@@ -4,6 +4,23 @@ English | [Bahasa Indonesia](README.id.md)
 
 IDCam lets you use an Android phone as a camera on Windows.
 
+## Screenshots
+
+### Main window
+
+<img src="docs/screenshots/main-window.png" alt="IDCam main window with a connected phone" width="900">
+
+<details>
+<summary>Settings screens</summary>
+
+<table>
+  <tr><td align="center"><b>Streaming Quality</b><br><img src="docs/screenshots/streaming-quality.png" alt="Streaming quality settings" width="420"></td><td align="center"><b>Virtual Camera</b><br><img src="docs/screenshots/virtual-camera.png" alt="Virtual camera settings" width="420"></td></tr>
+  <tr><td align="center"><b>Display</b><br><img src="docs/screenshots/display.png" alt="Display and aspect ratio settings" width="420"></td><td align="center"><b>Connection</b><br><img src="docs/screenshots/connection.png" alt="USB and Wi-Fi connection settings" width="420"></td></tr>
+  <tr><td align="center"><b>About</b><br><img src="docs/screenshots/about.png" alt="IDCam version and component information" width="420"></td><td></td></tr>
+</table>
+
+</details>
+
 **Project status:** The app and the DirectShow virtual-camera path have been run on Windows, and the phone feed was verified in OBS without administrator elevation. The latest change moves standard virtual-camera installation to `HKLM`, using DLLs under `Program Files` so OBS running as administrator can find them. The machine-wide change includes explicit registry verification and still needs validation on the target Windows installation. See [Virtual Camera](docs/08-kamera-virtual.md).
 
 ## Download

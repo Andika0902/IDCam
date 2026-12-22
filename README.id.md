@@ -4,6 +4,23 @@
 
 IDCam memungkinkan ponsel Android digunakan sebagai kamera di Windows.
 
+## Tangkapan layar
+
+### Jendela utama
+
+<img src="docs/screenshots/main-window.png" alt="Jendela utama IDCam dengan ponsel terhubung" width="900">
+
+<details>
+<summary>Halaman pengaturan</summary>
+
+<table>
+  <tr><td align="center"><b>Kualitas Streaming</b><br><img src="docs/screenshots/streaming-quality.png" alt="Pengaturan kualitas streaming" width="420"></td><td align="center"><b>Kamera Virtual</b><br><img src="docs/screenshots/virtual-camera.png" alt="Pengaturan kamera virtual" width="420"></td></tr>
+  <tr><td align="center"><b>Tampilan</b><br><img src="docs/screenshots/display.png" alt="Pengaturan tampilan dan rasio aspek" width="420"></td><td align="center"><b>Koneksi</b><br><img src="docs/screenshots/connection.png" alt="Pengaturan koneksi USB dan Wi-Fi" width="420"></td></tr>
+  <tr><td align="center"><b>Tentang</b><br><img src="docs/screenshots/about.png" alt="Informasi versi dan komponen IDCam" width="420"></td><td></td></tr>
+</table>
+
+</details>
+
 **Status proyek:** Aplikasi dan jalur kamera virtual DirectShow pernah dijalankan di Windows, dan feed ponsel telah diverifikasi tampil di OBS tanpa hak administrator. Perubahan terbaru memindahkan instalasi standar kamera virtual ke `HKLM`, memakai DLL di `Program Files` agar dapat ditemukan OBS yang dijalankan sebagai administrator. Perubahan machine-wide ini dilengkapi verifikasi registri eksplisit dan masih perlu divalidasi pada instalasi Windows target. Lihat [Kamera Virtual](docs/08-kamera-virtual.md).
 
 ## Unduhan
