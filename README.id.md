@@ -1,17 +1,34 @@
-# IDCam
+<div align="center">
+  <img src="src/IDCam.App/Assets/Icon.png" alt="Logo IDCam" width="112">
+  <h1>IDCam</h1>
+  <p><b>Gunakan kamera ponsel Android sebagai webcam di Windows.</b></p>
+  <p>
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 dan 11">
+    <img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" alt=".NET 10">
+    <a href="https://github.com/Andika0902/IDCam/releases"><img src="https://img.shields.io/github/v/release/Andika0902/IDCam?label=Release" alt="Rilis terbaru"></a>
+    <a href="https://github.com/Andika0902/IDCam/releases"><img src="https://img.shields.io/github/downloads/Andika0902/IDCam/total?label=Unduhan" alt="Unduhan rilis"></a>
+  </p>
+  <p><a href="https://github.com/Andika0902/IDCam/releases/latest"><img src="https://img.shields.io/badge/Unduh-IDCam%20untuk%20Windows-00A6AD?style=for-the-badge&logo=windows&logoColor=white" alt="Unduh IDCam untuk Windows"></a></p>
+  <p><a href="README.md">English</a> · Bahasa Indonesia</p>
+  <p><a href="#fitur">Fitur</a> · <a href="#tangkapan-layar">Tangkapan layar</a> · <a href="#panduan-cepat">Panduan cepat</a> · <a href="#pemecahan-masalah">Pemecahan masalah</a> · <a href="#persyaratan-build-windows">Build</a></p>
+</div>
 
-[English](README.md) | Bahasa Indonesia
+---
 
-IDCam memungkinkan ponsel Android digunakan sebagai kamera di Windows.
+## Fitur
+
+| Fitur | Kegunaan |
+|---|---|
+| USB dan Wi-Fi | Hubungkan ponsel Android melalui USB atau Wireless Debugging Android. |
+| Kamera virtual | Gunakan video ponsel di aplikasi seperti OBS dan Discord melalui kamera virtual IDCam. |
+| Kontrol kamera | Beralih antara kamera depan dan belakang serta mengatur zoom atau senter jika didukung. |
+| Kontrol gambar | Atur rotasi, pencerminan, dan filter warna dari aplikasi desktop. |
+| Pilihan tampilan | Pilih 1:1, 4:3, 16:9, atau Full dan aktifkan grid komposisi. |
+| Kualitas streaming | Atur resolusi dan frame rate. Mode yang tersedia bergantung pada kemampuan ponsel. |
 
 ## Tangkapan layar
 
-### Jendela utama
-
-<img src="docs/screenshots/main-window.png" alt="Jendela utama IDCam dengan ponsel terhubung" width="900">
-
-<details>
-<summary>Halaman pengaturan</summary>
+<p align="center"><img src="docs/screenshots/main-window.png" alt="Jendela utama IDCam dengan ponsel terhubung" width="900"></p>
 
 <table>
   <tr><td align="center"><b>Kualitas Streaming</b><br><img src="docs/screenshots/streaming-quality.png" alt="Pengaturan kualitas streaming" width="420"></td><td align="center"><b>Kamera Virtual</b><br><img src="docs/screenshots/virtual-camera.png" alt="Pengaturan kamera virtual" width="420"></td></tr>
@@ -19,13 +36,38 @@ IDCam memungkinkan ponsel Android digunakan sebagai kamera di Windows.
   <tr><td align="center"><b>Tentang</b><br><img src="docs/screenshots/about.png" alt="Informasi versi dan komponen IDCam" width="420"></td><td></td></tr>
 </table>
 
-</details>
+## Panduan cepat
 
-**Status proyek:** Aplikasi dan jalur kamera virtual DirectShow pernah dijalankan di Windows, dan feed ponsel telah diverifikasi tampil di OBS tanpa hak administrator. Perubahan terbaru memindahkan instalasi standar kamera virtual ke `HKLM`, memakai DLL di `Program Files` agar dapat ditemukan OBS yang dijalankan sebagai administrator. Perubahan machine-wide ini dilengkapi verifikasi registri eksplisit dan masih perlu divalidasi pada instalasi Windows target. Lihat [Kamera Virtual](docs/08-kamera-virtual.md).
+1. Unduh `IDCam-Setup.exe` dari [rilis terbaru](https://github.com/Andika0902/IDCam/releases/latest), lalu instal di Windows.
+2. Hubungkan ponsel Android melalui USB atau gunakan halaman koneksi Wi-Fi di Pengaturan. Lihat [panduan koneksi](docs/04-koneksi-usb-wifi.md).
+3. Pilih **Turn camera on** di IDCam.
+4. Di aplikasi video, pilih **IDCam Virtual Camera** sebagai sumber kamera. Buka ulang aplikasi video jika sebelumnya sudah berjalan saat instalasi.
 
-## Unduhan
+Untuk paket portable, unduh ZIP dari Releases dan ikuti `INSTALL.txt`.
 
-Lihat [IDCam Releases](https://github.com/Andika0902/IDCam/releases) untuk installer Windows dan paket portable.
+## Pemecahan masalah
+
+| Masalah | Yang perlu diperiksa |
+|---|---|
+| Ponsel tidak terdaftar | Periksa kabel data USB atau status koneksi di Pengaturan. Lihat [panduan koneksi](docs/04-koneksi-usb-wifi.md). |
+| Kamera virtual tidak muncul | Periksa status pemasangan di Pengaturan dan buka ulang aplikasi video. Lihat [Kamera Virtual](docs/08-kamera-virtual.md). |
+| Resolusi atau FPS belum berubah | Matikan lalu nyalakan kamera setelah menyimpan Kualitas Streaming. Mode bergantung pada ponsel. |
+| Installer gagal mengganti `adb.exe` | Tutup IDCam lalu ulangi instalasi. Lihat [dokumentasi Installer](docs/INSTALLER.md). |
+
+## Status proyek
+
+Aplikasi Windows dan jalur kamera DirectShow telah diuji dengan OBS. Registrasi untuk seluruh mesin masih perlu divalidasi pada instalasi Windows target. Lihat [Kamera Virtual](docs/08-kamera-virtual.md) untuk rincian pemasangan.
+
+## Dokumentasi dan pengembangan
+
+Bagian berikut membahas build, struktur proyek, dependensi, dan backend kamera Windows.
+
+| Topik | Teknologi atau panduan |
+|---|---|
+| Desktop | C#, .NET 10, WPF |
+| Streaming | scrcpy, ADB, FFmpeg |
+| Kamera virtual | C++, DirectShow, Media Foundation |
+| Instalasi | [Panduan installer](docs/INSTALLER.md) |
 
 ## Persyaratan build (Windows)
 
@@ -89,3 +131,7 @@ Backend tambahan untuk aplikasi yang menggunakan Windows Frame Server dijelaskan
 ## Installer Windows
 
 Installer Inno Setup satu file (`IDCam-Setup.exe`) dan uninstaller dijelaskan di [dokumentasi Installer](docs/INSTALLER.md). Status build dan tes dicatat di `INSTALLER-BUILD-REPORT.md`. Build dengan `scripts\build-installer.ps1`.
+
+## Berkontribusi
+
+Laporkan masalah yang dapat direproduksi melalui [GitHub Issues](https://github.com/Andika0902/IDCam/issues). Sertakan versi Windows, model ponsel, dan langkah untuk mengulang masalah. Untuk perubahan kode, jalankan build dan tes di atas serta jelaskan perilaku yang telah diverifikasi dalam pull request.
