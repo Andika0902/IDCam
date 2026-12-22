@@ -121,16 +121,23 @@ public sealed class FfmpegProcessDecoder : IVideoDecoder
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
         _cts.Cancel();
+        StopProcess(_process);
         try { _stdin.Close(); } catch (IOException) { }
-        try
-        {
-            if (!_process.HasExited && !_process.WaitForExit(1000)) _process.Kill(entireProcessTree: true);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         try { await _reader.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
         catch (TimeoutException) { }
         _process.Dispose();
         _cts.Dispose();
+    }
+
+    internal static void StopProcess(Process process)
+    {
+        // Stop FFmpeg before closing the pipes. Waiting for a graceful exit can
+        // stall while stdout is no longer being consumed.
+        try
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
     private void RecordError(string? line)

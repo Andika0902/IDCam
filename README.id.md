@@ -137,3 +137,7 @@ Installer Inno Setup satu file (`IDCam-Setup.exe`) dan uninstaller dijelaskan di
 ## Berkontribusi
 
 Laporkan masalah yang dapat direproduksi melalui [GitHub Issues](https://github.com/Andika0902/IDCam/issues). Sertakan versi Windows, model ponsel, dan langkah untuk mengulang masalah. Untuk perubahan kode, jalankan build dan tes di atas serta jelaskan perilaku yang telah diverifikasi dalam pull request.
+
+## Lisensi
+
+IDCam tersedia dengan [Lisensi MIT](LICENSE). Komponen pihak ketiga tetap mengikuti lisensinya masing-masing. Lihat [NOTICE.md](NOTICE.md).
