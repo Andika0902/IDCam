@@ -10,6 +10,12 @@ function Assert-True([bool]$Condition, [string]$Message) {
     if ($Condition) { Write-Host "[PASS] $Message" -ForegroundColor Green } else { Write-Host "[FAIL] $Message" -ForegroundColor Red; $failures.Add($Message) }
 }
 function Read-Text([string]$Relative) { Get-Content -LiteralPath (Join-Path $root $Relative) -Raw }
+function Get-Sha256([string]$Path) {
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($Path)
+    try { return ([BitConverter]::ToString($algorithm.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $algorithm.Dispose() }
+}
 
 $iss = Read-Text 'installer\IDCam.iss'
 $install = Read-Text 'installer\scripts\Install-IDCamComponents.ps1'
@@ -33,6 +39,10 @@ Assert-True ($iss -match 'DefaultDirName=\{autopf\}\\IDCam' -and $iss -match 'Di
 Assert-True ($iss -match 'PrivilegesRequired=admin') 'Hak Administrator wajib'
 Assert-True ($iss -match 'ArchitecturesInstallIn64BitMode=x64compatible') 'Mode instalasi 64-bit'
 Assert-True (-not ($iss -match 'ChangesEnvironment=yes' -or $iss -match '(?i)Subkey:\s*"[^"]*Environment')) 'Tidak mengubah PATH/environment global'
+Assert-True ($iss -match 'RegQueryStringValue\(HKLM64, .SOFTWARE\\IDCam., .InstallDir.' -and $iss -match 'ExistingInstallation := True' -and $iss -match 'FileExists\(AddBackslash\(InstallDir\)') 'Deteksi upgrade memvalidasi instalasi IDCam terdaftar dan executable-nya'
+Assert-True ($iss -match 'CurPageID = wpReady' -and $iss -match "NextButton.Caption := CustomMessage\('UpdateAction'\)") 'Tombol wizard berubah menjadi Update hanya pada halaman siap pasang untuk upgrade'
+Assert-True ($iss -match 'WizardForm\.DirEdit\.Text := ExistingInstallDir' -and $iss -match 'Result := ExistingInstallation and \(PageID = wpSelectDir\)') 'Upgrade memakai folder terdaftar dan melewati halaman pemilihan folder'
+Assert-True ($iss.Contains('indonesian.UpdateAction=Update') -and $iss.Contains('english.UpdateAction=Update')) 'Label Update tersedia dalam bahasa Indonesia dan Inggris'
 
 # Service
 Assert-True ($install -match "IDCamSharedMemoryBroker" -and $install -match "StartMode -ne 'Auto'" -and $install -match "LocalSystem") 'Install memverifikasi service Auto/LocalSystem/Running dan path'
@@ -70,7 +80,7 @@ foreach ($component in $manifest.components) {
 }
 $serverEntry = $manifest.components | Where-Object { $_.repoPath }
 $serverPath = Join-Path $root $serverEntry.repoPath
-Assert-True ((Test-Path $serverPath) -and ((Get-FileHash $serverPath -Algorithm SHA256).Hash.ToLowerInvariant() -eq $serverEntry.sha256)) 'scrcpy-server di repo cocok hash manifest'
+Assert-True ((Test-Path $serverPath) -and ((Get-Sha256 $serverPath) -eq $serverEntry.sha256)) 'scrcpy-server di repo cocok hash manifest'
 Assert-True ((Read-Text 'src\IDCam.Streaming\ScrcpyConstants.cs') -match $serverEntry.sha256) 'Hash manifest = hash runtime ScrcpyConstants'
 Assert-True ((Test-Path (Join-Path $root 'installer\Languages\Indonesian.isl')) -and (Test-Path (Join-Path $root 'src\IDCam.App\Assets\IDCam.ico'))) 'Berkas bahasa dan ikon ada'
 

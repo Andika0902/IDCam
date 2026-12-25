@@ -51,23 +51,36 @@ if (-not [Environment]::Is64BitOperatingSystem) { throw 'Build installer memerlu
 $iscc = Find-Iscc
 
 # ProductVersion pada beberapa paket Inno Setup (termasuk instalasi Inno 7 tertentu)
-# dapat kosong atau 0.0.0.0. Jangan menganggapnya sebagai versi asli; tanyakan
-# langsung ke compiler melalui --version sebagai fallback.
+# dapat kosong atau 0.0.0.0. Jangan menganggapnya sebagai versi asli; cari
+# versi terdaftar yang cocok dengan folder compiler (ISCC tidak punya --version).
 $isccVersion = [string](Get-Item -LiteralPath $iscc).VersionInfo.ProductVersion
 $parsedIsccVersion = $null
 if ($isccVersion -match '(?<!\d)(\d+\.\d+(?:\.\d+){0,2})(?!\d)') {
     try { $parsedIsccVersion = [Version]$Matches[1] } catch { $parsedIsccVersion = $null }
 }
 if (-not $parsedIsccVersion -or $parsedIsccVersion -eq [Version]'0.0.0.0') {
-    $versionOutput = (& $iscc --version 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) {
-        throw "Tidak dapat membaca versi Inno Setup dari metadata maupun ISCC.exe --version. Output: $versionOutput"
-    }
-    if ($versionOutput -match '(?<!\d)(\d+\.\d+(?:\.\d+){0,2})(?!\d)') {
-        try { $parsedIsccVersion = [Version]$Matches[1] } catch { $parsedIsccVersion = $null }
+    $isccDirectory = [IO.Path]::GetFullPath((Split-Path -Parent $iscc)).TrimEnd('\')
+    foreach ($uninstallRoot in @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )) {
+        $registration = $null
+        foreach ($entry in (Get-ItemProperty -Path $uninstallRoot -ErrorAction SilentlyContinue)) {
+            try {
+                if ($entry.InstallLocation -and [IO.Path]::GetFullPath($entry.InstallLocation).TrimEnd('\') -ieq $isccDirectory) {
+                    $registration = $entry
+                    break
+                }
+            } catch { }
+        }
+        if ($registration -and $registration.DisplayVersion -match '(?<!\d)(\d+\.\d+(?:\.\d+){0,2})(?!\d)') {
+            try { $parsedIsccVersion = [Version]$Matches[1] } catch { $parsedIsccVersion = $null }
+            if ($parsedIsccVersion) { break }
+        }
     }
     if (-not $parsedIsccVersion) {
-        throw "Versi Inno Setup tidak dapat dikenali. Metadata: '$isccVersion'; output --version: '$versionOutput'."
+        throw "Versi Inno Setup tidak dapat dikenali dari metadata ISCC.exe atau registrasi aplikasi. Metadata: '$isccVersion'."
     }
     $isccVersion = $parsedIsccVersion.ToString()
 } else {
@@ -80,15 +93,20 @@ if ($parsedIsccVersion -lt [Version]'6.5.0') {
 Write-Host "Inno Setup: $iscc ($isccVersion)" -ForegroundColor DarkGray
 
 # Tes policy installer/uninstaller tidak menyentuh Registry atau service sungguhan.
-Write-Host "`n=== 0/5 TES POLICY INSTALLER ===" -ForegroundColor Cyan
-foreach ($testName in 'Test-UninstallPolicy.ps1', 'Test-Installer.ps1', 'Test-VcamScripts.ps1') {
-    $testPath = Join-Path $root "scripts\tests\$testName"
-    $testProcess = Start-Process -FilePath (Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe') `
-        -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"' + $testPath + '"')) `
-        -Wait -PassThru
-    if ($testProcess.ExitCode -ne 0) { throw "Tes $testName gagal (exit $($testProcess.ExitCode)). Build installer dihentikan." }
+# -SkipTests melewati tes paket dan diteruskan ke build-release.ps1 bila script build dipanggil.
+if (-not $SkipTests) {
+    Write-Host "`n=== 0/5 TES POLICY INSTALLER ===" -ForegroundColor Cyan
+    foreach ($testName in 'Test-UninstallPolicy.ps1', 'Test-Installer.ps1', 'Test-VcamScripts.ps1') {
+        $testPath = Join-Path $root "scripts\tests\$testName"
+        $testProcess = Start-Process -FilePath (Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe') `
+            -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"' + $testPath + '"')) `
+            -Wait -PassThru
+        if ($testProcess.ExitCode -ne 0) { throw "Tes $testName gagal (exit $($testProcess.ExitCode)). Build installer dihentikan." }
+    }
+    Write-Host 'Tes policy installer lulus.' -ForegroundColor Green
+} else {
+    Write-Warning 'Tes policy installer dilewati atas permintaan -SkipTests.'
 }
-Write-Host 'Tes policy installer lulus.' -ForegroundColor Green
 
 [xml]$props = Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props')
 $version = [string]$props.Project.PropertyGroup.Version

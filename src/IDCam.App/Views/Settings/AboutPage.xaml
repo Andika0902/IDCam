@@ -16,6 +16,23 @@
             </StackPanel>
         </StackPanel>
 
+        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ControlLineBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,18,0,0">
+            <StackPanel>
+                <TextBlock Text="{loc:Loc Update_Title}" Style="{StaticResource SectionTitle}" Margin="0,0,0,6"/>
+                <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <TextBlock Margin="0,0,0,10" Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}">
+                    <Hyperlink NavigateUri="{Binding UpdateReleaseUrl}" RequestNavigate="OnReleaseLinkNavigate" TextDecorations="Underline">
+                        <Run Text="{loc:Loc Update_OpenRelease}"/>
+                    </Hyperlink>
+                </TextBlock>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{loc:Loc Update_CheckButton}" Style="{StaticResource GhostButton}" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding IsUpdateIdle}"/>
+                    <Button Content="{loc:Loc Update_InstallButton}" Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateCommand}"
+                            IsEnabled="{Binding CanInstallUpdate}" Margin="8,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <TextBlock Text="{loc:Loc About_System}" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
         <ItemsControl ItemsSource="{Binding Components}" IsTabStop="False">
             <ItemsControl.ItemTemplate>

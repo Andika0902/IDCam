@@ -3,7 +3,7 @@
 ; Semua path runtime mengikuti {app} (pilihan pengguna; drive apa pun). Tidak ada perubahan PATH global.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.0"
+  #define MyAppVersion "0.2.1"
 #endif
 #ifndef StagingDir
   #define StagingDir "..\artifacts\installer\staging"
@@ -55,6 +55,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 indonesian.DesktopIcon=Buat pintasan IDCam di Desktop
 indonesian.LaunchIDCam=Jalankan IDCam sekarang
+indonesian.UpdateAction=Update
 indonesian.InstallingComponents=Memasang layanan broker dan kamera virtual IDCam...
 indonesian.ErrBadDir=Folder instalasi tidak valid.%n%nPilih folder khusus di drive lokal (mis. D:\IDCam). Folder profil pengguna, jaringan (UNC), dan akar drive tidak diperbolehkan karena komponen sistem IDCam dimuat oleh layanan Windows.
 indonesian.ErrNoPowerShell=Windows PowerShell tidak ditemukan. Komponen sistem IDCam memerlukan Windows PowerShell 5.1.
@@ -67,6 +68,7 @@ indonesian.UninstallComponentsFailed=Komponen sistem IDCam belum berhasil dilepa
 indonesian.UninstallKeepData=Hapus juga pengaturan, log, dan data pribadi IDCam milik akun ini?%n%n(%1)%n%nPilih Tidak untuk mempertahankannya (disarankan bila Anda berencana memasang ulang).
 english.DesktopIcon=Create an IDCam shortcut on the Desktop
 english.LaunchIDCam=Launch IDCam now
+english.UpdateAction=Update
 english.InstallingComponents=Installing the IDCam broker service and virtual camera...
 english.ErrBadDir=Invalid installation folder.%n%nChoose a dedicated folder on a local drive (e.g. D:\IDCam). User-profile folders, network (UNC) paths and drive roots are not allowed because IDCam system components are loaded by Windows services.
 english.ErrNoPowerShell=Windows PowerShell was not found. IDCam system components require Windows PowerShell 5.1.
@@ -110,6 +112,8 @@ Type: filesandordirs; Name: "{app}\logs"
 var
   MediaFoundationWarning: Boolean;
   ComponentLogHint: String;
+  ExistingInstallation: Boolean;
+  ExistingInstallDir: String;
 
 function PowerShellExe: String;
 begin
@@ -158,13 +162,38 @@ begin
 end;
 
 function InitializeSetup: Boolean;
+var InstallDir: String;
 begin
   Result := True;
+  ExistingInstallation := False;
+  ExistingInstallDir := '';
   if not FileExists(PowerShellExe) then
   begin
     MsgBox(CustomMessage('ErrNoPowerShell'), mbCriticalError, MB_OK);
     Result := False;
   end;
+  { The installer owns this HKLM value. Only label this as an update when the
+    registered installation still contains the IDCam executable. }
+  if RegQueryStringValue(HKLM64, 'SOFTWARE\IDCam', 'InstallDir', InstallDir) or
+     RegQueryStringValue(HKLM, 'SOFTWARE\IDCam', 'InstallDir', InstallDir) then
+  begin
+    if FileExists(AddBackslash(InstallDir) + '{#MyAppExe}') then
+    begin
+      ExistingInstallation := True;
+      ExistingInstallDir := RemoveBackslashUnlessRoot(InstallDir);
+    end;
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  if ExistingInstallation then
+    WizardForm.DirEdit.Text := ExistingInstallDir;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := ExistingInstallation and (PageID = wpSelectDir);
 end;
 
 function IsBadInstallDir(const Dir: String): Boolean;
@@ -245,6 +274,9 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  if CurPageID = wpReady then
+    if ExistingInstallation then
+      WizardForm.NextButton.Caption := CustomMessage('UpdateAction');
   if (CurPageID = wpFinished) and MediaFoundationWarning then
     MsgBox(FmtMessage(CustomMessage('WarnMediaFoundation'), [ComponentLogHint]), mbInformation, MB_OK);
 end;

@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows.Input;
+using Application = System.Windows.Application;
 using IDCam.Adb;
 using IDCam.Adb.Process;
 using System.Windows.Media;
@@ -56,6 +59,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private bool _statusIsError;
     private readonly IAppearanceService _appearance;
     private readonly IVirtualCameraService _vcam;
+    private readonly IUpdateService _updateService;
+    private UpdateRelease? _updateRelease;
+    private string _updateStatusKey = "Update_Checking";
+    private string _updateVersion = string.Empty;
+    private bool _updateChecking;
+    private bool _updateDownloading;
     private bool _vcamEnabled;
     private string _driverRaw = "Vcam_DriverChecking";
     private bool _driverIsError;
@@ -80,10 +89,11 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public SettingsViewModel(ISettingsService settings, LoggingLevelSwitch levelSwitch, AppPaths paths,
         IWifiConnectionService wifi, IDeviceMonitor monitor, IAdbLocator adbLocator, IFfmpegLocator ffmpegLocator, IProcessRunner runner,
-        IAppearanceService appearance, IVirtualCameraService virtualCamera, ILogger<SettingsViewModel> logger)
+        IAppearanceService appearance, IVirtualCameraService virtualCamera, IUpdateService updateService, ILogger<SettingsViewModel> logger)
     {
         _appearance = appearance;
         _vcam = virtualCamera;
+        _updateService = updateService;
         _adbLocator = adbLocator;
         _ffmpegLocator = ffmpegLocator;
         _runner = runner;
@@ -152,6 +162,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         PairCommand = new AsyncRelayCommand(PairAsync, OnWifiError);
         ConnectCommand = new AsyncRelayCommand(ConnectAsync, OnWifiError);
         DisconnectWifiCommand = new AsyncRelayCommand(DisconnectWifiAsync, OnWifiError);
+        CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync, OnUpdateError);
+        InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync, OnUpdateError);
 
         _settings.Changed += (_, s) => LoadFrom(s);
         LoadFrom(_settings.Current);
@@ -332,6 +344,14 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public string Version { get; }
     public string VersionText => Loc.Get("About_Version", Version);
+    public string UpdateStatusText => Loc.Get(_updateStatusKey, _updateVersion);
+    public string? UpdateReleaseUrl => _updateRelease?.ReleaseUrl;
+    public bool IsUpdateAvailable => _updateRelease is not null && _updateRelease.Version > ParseVersion(Version);
+    public bool CanInstallUpdate => IsUpdateAvailable && _updateRelease?.InstallerUri is not null &&
+        (_updateRelease.InstallerSha256 is not null || _updateRelease.ChecksumUri is not null) && !_updateDownloading;
+    public bool IsUpdateIdle => !_updateChecking && !_updateDownloading;
+    public ICommand CheckForUpdatesCommand { get; }
+    public ICommand InstallUpdateCommand { get; }
     public string DataFolder { get; }
 
     public ObservableCollection<CreditItem> Credits { get; }
@@ -353,7 +373,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         foreach (var name in new[]
                  {
                      nameof(Status), nameof(DriverStatusText), nameof(VersionText), nameof(UiScaleTip), nameof(PairingStatus), nameof(ConnectionStatus),
-                     nameof(WifiMode), nameof(WifiIp), nameof(AdbStatusText), nameof(UsbStatusText)
+                     nameof(WifiMode), nameof(WifiIp), nameof(AdbStatusText), nameof(UsbStatusText), nameof(UpdateStatusText), nameof(UpdateReleaseUrl)
                  })
             OnPropertyChanged(name);
     }
@@ -384,6 +404,91 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public ICommand PairCommand { get; }
     public ICommand ConnectCommand { get; }
     public ICommand DisconnectWifiCommand { get; }
+
+    /// <summary>Checks the public GitHub latest release. Called once at startup and on demand in About.</summary>
+    public async Task CheckForUpdatesAsync()
+    {
+        if (_updateChecking || _cts.IsCancellationRequested) return;
+        _updateChecking = true;
+        OnPropertyChanged(nameof(IsUpdateIdle));
+        try
+        {
+            SetUpdateStatus("Update_Checking");
+            var release = await _updateService.GetLatestAsync(_cts.Token);
+            _updateRelease = release;
+            _updateVersion = release.TagName;
+            if (!IsUpdateAvailable)
+                SetUpdateStatus("Update_UpToDate");
+            else
+                SetUpdateStatus(release.InstallerUri is not null && (release.InstallerSha256 is not null || release.ChecksumUri is not null) ? "Update_Available" : "Update_AvailableManual");
+            OnPropertyChanged(nameof(IsUpdateAvailable));
+            OnPropertyChanged(nameof(CanInstallUpdate));
+            OnPropertyChanged(nameof(UpdateReleaseUrl));
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Pemeriksaan pembaruan GitHub gagal.");
+            _updateRelease = null;
+            SetUpdateStatus("Update_CheckFailed");
+            OnPropertyChanged(nameof(IsUpdateAvailable));
+            OnPropertyChanged(nameof(CanInstallUpdate));
+            OnPropertyChanged(nameof(UpdateReleaseUrl));
+        }
+        finally
+        {
+            _updateChecking = false;
+            OnPropertyChanged(nameof(IsUpdateIdle));
+        }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        var release = _updateRelease;
+        if (release is null || !CanInstallUpdate) return;
+        _updateDownloading = true;
+        OnPropertyChanged(nameof(CanInstallUpdate));
+        OnPropertyChanged(nameof(IsUpdateIdle));
+        try
+        {
+            SetUpdateStatus("Update_Downloading");
+            var installerPath = await _updateService.DownloadAndVerifyInstallerAsync(release, _cts.Token);
+            SetUpdateStatus("Update_Launching");
+            var installerProcess = Process.Start(new ProcessStartInfo
+            {
+                FileName = installerPath,
+                UseShellExecute = true,
+                Verb = "runas",
+                WorkingDirectory = Path.GetDirectoryName(installerPath)!
+            });
+            if (installerProcess is null) throw new InvalidOperationException("Windows tidak berhasil memulai installer.");
+            Application.Current.Shutdown();
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            SetUpdateStatus("Update_Cancelled");
+        }
+        finally
+        {
+            _updateDownloading = false;
+            OnPropertyChanged(nameof(CanInstallUpdate));
+            OnPropertyChanged(nameof(IsUpdateIdle));
+        }
+    }
+
+    private void OnUpdateError(Exception ex)
+    {
+        _logger.LogError(ex, "Gagal mengunduh atau menjalankan pembaruan IDCam.");
+        SetUpdateStatus("Update_InstallFailed");
+    }
+
+    private void SetUpdateStatus(string key)
+    {
+        _updateStatusKey = key;
+        OnPropertyChanged(nameof(UpdateStatusText));
+    }
+
+    private Version ParseVersion(string value) => System.Version.TryParse(value, out var parsed) ? parsed : new System.Version(0, 0);
 
     // ---- Koneksi Wi-Fi: aksi ----
 

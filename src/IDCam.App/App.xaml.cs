@@ -32,6 +32,7 @@ public partial class App : Application
             services.AddIdCamVirtualCamera();
 
             services.AddSingleton<IDCam.App.Services.IAppearanceService, IDCam.App.Services.AppearanceService>();
+            services.AddSingleton<IDCam.App.Services.IUpdateService, IDCam.App.Services.GitHubUpdateService>();
             services.AddSingleton<CameraViewModel>();
             services.AddSingleton<SettingsViewModel>();
             services.AddSingleton<IDCam.App.Services.ISettingsWindowService, IDCam.App.Services.SettingsWindowService>();
@@ -55,6 +56,8 @@ public partial class App : Application
             MainWindow = window;
             window.Show();
             _services.GetRequiredService<IDeviceMonitor>().Start();
+            // Pemeriksaan otomatis hanya membaca metadata rilis. Pengunduhan dan pemasangan tetap dimulai pengguna dari halaman About.
+            _ = _services.GetRequiredService<SettingsViewModel>().CheckForUpdatesAsync();
 
             // Perangkat "IDCam Virtual Camera" harus terlihat oleh Windows dan aplikasi lain sejak IDCam dibuka, bukan baru setelah ponsel tersambung.
             if (settings.Current.VirtualCameraEnabled) _ = EnsureVirtualCameraDeviceAsync();
